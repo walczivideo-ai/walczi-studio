@@ -92,6 +92,7 @@ const D = {
 'os. / dzień':['person / day','Pers. / Tag','os. / den','os. / deň'],
 'nocleg':['stay','Übernachtung','ubytování','ubytovanie'],
 'dodatki':['extras','Extras','doplňky','doplnky'],
+'Pieszo':['On foot','Zu Fuß','Pěšky','Pešo'],
 'Język':['Language','Sprache','Jazyk','Jazyk']
 };
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
