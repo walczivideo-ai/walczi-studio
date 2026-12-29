@@ -184,6 +184,22 @@ button:has(>svg.ic){display:inline-flex;align-items:center;justify-content:cente
 .place.on svg,.place:hover svg{background:rgba(255,255,255,.25)}
 @media(max-height:500px){#ask{position:absolute;left:12px;top:14px;transform:none;text-align:left;max-width:calc(100% - 390px)}#ask h1{font-size:16px}#legend{justify-content:flex-start}}
 @media(max-width:600px){#info{left:0;right:0;bottom:0;width:auto;max-height:60%;border-radius:18px 18px 0 0}}
+#share{position:absolute;right:10px;bottom:calc(var(--dock,160px) + 10px);z-index:3;background:rgba(14,19,29,.78);font-weight:700;font-size:13px}
+#shareLink{position:absolute;right:10px;left:10px;margin-left:auto;max-width:360px;bottom:calc(var(--dock,160px) + 56px);z-index:3;background:#0e131d;font-size:12px}
+#near{display:flex;justify-content:center;gap:4px}
+#near div{flex:1;max-width:92px;display:flex;flex-direction:column;align-items:center;line-height:1.2;min-width:0}
+#near b{display:flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap}
+#near svg{width:16px;height:16px;fill:none;stroke:#f0b45c;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#near span{font-size:10.5px;opacity:.7;white-space:nowrap}
+.extras{margin:10px 0 4px}
+.extras h3{font-size:12px;opacity:.75;font-weight:600;margin-bottom:2px}
+.extras label{display:flex;align-items:center;gap:9px;padding:6px 0;opacity:1;font-size:13px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.09)}
+.extras input{width:18px;height:18px;flex:none;accent-color:#e87024;padding:0}
+.extras span{flex:1}
+.extras em{font-style:normal;opacity:.7;font-size:11.5px;white-space:nowrap}
+.pay{position:sticky;bottom:-14px;margin:0 -14px -14px;padding:6px 14px 12px;background:#121824;border-top:1px solid rgba(255,255,255,.12)}
+.pay .price{margin-top:0}
+@media(max-width:860px){#book{max-height:58%}}
 @media(prefers-reduced-motion:reduce){.tap svg,#coach svg{animation:none}}
 </style>
 </head>
@@ -221,7 +237,9 @@ button:has(>svg.ic){display:inline-flex;align-items:center;justify-content:cente
   <button class="glass" id="toggleBook">Rezerwacja</button>
   <button class="glass" id="tourLang" aria-label="Język" hidden></button>
   <div id="book" class="glass"></div>
-  <div id="dock"><button id="fold"></button><div id="panel"><div id="switch"></div><div id="rooms"></div></div></div>
+  <button class="glass" id="share"></button>
+  <input id="shareLink" readonly hidden>
+  <div id="dock"><button id="fold"></button><div id="panel"><div id="near"></div><div id="switch"></div><div id="rooms"></div></div></div>
 </div>
 
 <script src="data.js"></script>
@@ -233,6 +251,9 @@ const t = I18N.t;
 const W = 1600, H = 900;
 const CAB = {1:{p:1,d:85,free:1},2:{p:1,d:105,free:0},3:{p:0,d:130,free:1},4:{p:0,d:150,free:1},5:{p:0,d:170,free:0},6:{p:0,d:195,free:1}};
 const PRICE = p => p ? 1290 : 790;
+/* minutes on foot: restaurant, rental, ice rink; the slope comes from CAB.d, the guest parking is beside each cabin */
+const NEAR = {1:[3,3,3], 2:[2,3,3], 3:[2,2,2], 4:[2,2,2], 5:[2,2,2], 6:[2,3,1]};
+const EXTRAS = [['breakfast','Śniadanie do domku',45],['pass','Skipass',150],['gear','Narty lub snowboard',80]];
 
 /* ---------- full screen view: drag and zoom ---------- */
 const view = $('#view'), world = $('#world');
@@ -610,6 +631,10 @@ function chips(list, current, fn){
 /* the dock height is needed by the other floating boxes */
 const dockH = () => $('#dock').offsetHeight;
 new ResizeObserver(() => { $('#tour').style.setProperty('--dock', dockH() + 'px'); dirty = true; }).observe($('#dock'));
+function near(){
+  const [r, w, l] = NEAR[cab], item = (k, min, name) => `<div><b><svg viewBox="0 0 24 24">${ICON[k]}</svg>${min} min</b><span>${t(name)}</span></div>`;
+  $('#near').innerHTML = item('wyciag', Math.ceil(CAB[cab].d/70), 'Stok') + item('restauracja', r, 'Restauracja') + item('wypozyczalnia', w, 'Narty') + item('lodowisko', l, 'Lodowisko') + item('parking', 1, 'Parking');
+}
 function foldText(){ $('#fold').textContent = t($('#dock').classList.contains('folded') ? 'Pomieszczenia' : 'Schowaj'); }
 $('#fold').onclick = () => { $('#dock').classList.toggle('folded'); foldText(); };
 /* switching the cabin keeps the same room and the same viewing direction, so two cabins can be compared */
@@ -626,14 +651,14 @@ function show(){
   }
   chips([['rzut', t('Rzut domku')], ...ROOMS(c.p).map(r => [r, nm(r)])], home ? 'rzut' : room, id => { home = id === 'rzut'; if (!home) { room = id; aim(FILE(id, c.p)); } show(); });
   $('#tName').textContent = `${t('Domek')} ${cab} · ${t(c.p ? 'Premium' : 'Standard')}`;
-  booking(); buildMarks();
+  booking(); buildMarks(); near(); shareText();
   floor = SPOT(c.p)[room].f; $('#home').hidden = !home; $('#mini').hidden = home; plans();
   const f = FILE(room, c.p); $('#tHead .sub').textContent = t('Wizualizacja');
   if (f !== shown) { shown = f; load(f); }
 dirty = true;
 }
 
-const stay = {from: '2027-01-15', to: '2027-01-18', guests: 4};
+const stay = {from: '2027-01-15', to: '2027-01-18', guests: 4, extras: {}};
 /* sample bookings: nights already taken, per cabin */
 const span = (a, b) => { const out = []; for (let d = new Date(a+'T12:00Z'); d < new Date(b+'T12:00Z'); d.setUTCDate(d.getUTCDate()+1)) out.push(d.toISOString().slice(0,10)); return out; };
 const BUSY = {1:[...span('2027-01-02','2027-01-07'), ...span('2027-01-23','2027-01-30'), ...span('2027-02-12','2027-02-15')],
@@ -658,8 +683,10 @@ function pickDay(iso){
   else { stay.from = iso; stay.to = next(iso); picking = true; }
   booking();
 }
+const cur = () => I18N.lang === 'pl' ? 'zł' : 'PLN';
 function booking(){
   const c = CAB[cab], max = c.p ? 6 : 5;
+  const scrolled = $('#book').scrollTop;
   const feats = c.p ? ['ok. 170 m², do 6 osób','jacuzzi na tarasie i sauna','stół bilardowy z widokiem na stok','narożna sofa, duży kominek, regał na wino','łazienka z wanną i prysznicem']
                     : ['ok. 110 m², do 5 osób','taras z leżakiem i stolikiem','narciarnia na sprzęt','łazienka z wanną i prysznicem'];
   $('#book').innerHTML = `<h2>${t('Domek')} ${cab} · ${t(c.p?'Premium':'Standard')}</h2>
@@ -669,21 +696,46 @@ function booking(){
   <button class="link" id="calBtn">${t(calOpen ? 'Ukryj kalendarz' : 'Pokaż wolne terminy')}</button>
   <div class="cal" ${calOpen ? '' : 'hidden'}>${calendar()}</div>
   <label>${t('Goście')}<select id="guests">${Array.from({length: max}, (_, i) => `<option ${i+1 === Math.min(stay.guests, max) ? 'selected' : ''}>${i+1}</option>`).join('')}</select></label>
-  <div class="price" id="sum"></div><div class="sub">${PRICE(c.p)} ${t('zł za noc')} · ${t('ceny przykładowe')}</div>
-  <button class="cta" id="bookBtn"></button>`;
+  <div class="extras"><h3>${t('Dodatki')}</h3>${EXTRAS.map(([k, name, price]) => `<label><input type="checkbox" data-x="${k}" ${stay.extras[k] ? 'checked' : ''}><span>${t(name)}</span><em>${price} ${cur()} / ${t('os. / dzień')}</em></label>`).join('')}</div>
+  <div class="sub">${PRICE(c.p)} ${t('zł za noc')} · ${t('ceny przykładowe')}</div>
+  <div class="pay"><div class="price" id="sum"></div><div class="sub" id="parts"></div><button class="cta" id="bookBtn"></button></div>`;
   const sum = () => {
     const n = Math.round((new Date(stay.to) - new Date(stay.from))/864e5), ok = n > 0 && isFree(cab);
     const word = {pl: n === 1 ? 'noc' : n%10 > 1 && n%10 < 5 && (n%100 < 12 || n%100 > 14) ? 'noce' : 'nocy', en: n === 1 ? 'night' : 'nights', de: n === 1 ? 'Nacht' : 'Nächte', cs: n === 1 ? 'noc' : n < 5 ? 'noci' : 'nocí', sk: n === 1 ? 'noc' : n < 5 ? 'noci' : 'nocí'}[I18N.lang];
-    $('#sum').textContent = n > 0 ? `${(n*PRICE(c.p)).toLocaleString('pl-PL')} ${I18N.lang === 'pl' ? 'zł' : 'PLN'} · ${n} ${word}` : t('Wybierz daty');
+    const house = n*PRICE(c.p), people = Math.min(stay.guests, max), add = EXTRAS.reduce((a, [k, , price]) => a + (stay.extras[k] ? price*people*n : 0), 0);
+    const money = v => `${v.toLocaleString('pl-PL')} ${cur()}`;
+    $('#sum').textContent = n > 0 ? `${money(house + add)} · ${n} ${word}` : t('Wybierz daty');
+    $('#parts').textContent = n > 0 && add ? `${t('nocleg')} ${money(house)} + ${t('dodatki')} ${money(add)}` : '';
     $('#state').textContent = t(n <= 0 || isFree(cab) ? 'wolny' : 'zajęty w tym terminie'); $('#state').style.color = n <= 0 || isFree(cab) ? '#53d18a' : '#ff6b5e';
     $('#bookBtn').disabled = !ok; $('#bookBtn').textContent = t(ok ? 'Zarezerwuj' : n > 0 ? 'Zajęty – wybierz inny termin' : 'Wybierz daty');
   };
   for (const id of ['from','to']) $('#'+id).onchange = e => { if (e.target.value) stay[id] = e.target.value; picking = false; booking(); };
-  $('#guests').onchange = e => { stay.guests = +e.target.value; };
+  $('#guests').onchange = e => { stay.guests = +e.target.value; sum(); };
+  for (const x of $('#book').querySelectorAll('[data-x]')) x.onchange = () => { stay.extras[x.dataset.x] = x.checked; sum(); };
   $('#calBtn').onclick = () => { calOpen = !calOpen; booking(); };
   for (const b of $('#book').querySelectorAll('.cal button')) b.onclick = () => pickDay(b.dataset.d);
   sum();
+  $('#book').scrollTop = scrolled;
   $('#bookBtn').onclick = e => { e.target.textContent = t('To pokaz: nic nie zostało wysłane'); };
+}
+
+/* send a cabin to friends: the link opens straight inside it, with the same dates */
+const SHARE_ICON = '<svg class="ic" viewBox="0 0 24 24"><path d="M21 4L3 11l6.5 2.5L12 20zM9.5 13.500L21 4"/></svg>';
+const shareUrl = () => `https://walczi.studio/resort/?domek=${cab}&od=${stay.from}&do=${stay.to}&os=${stay.guests}`;
+function shareText(){ $('#share').innerHTML = `${SHARE_ICON}<span>${t('Wyślij znajomym')}</span>`; $('#shareLink').hidden = true; }
+$('#share').onclick = async () => {
+  const url = shareUrl(), said = m => { $('#share span').textContent = t(m); setTimeout(shareText, 2500); };
+  if (navigator.share) { try { await navigator.share({title: `${t('Domki pod stokiem')}: ${t('Domek')} ${cab}`, url}); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); said('Link skopiowany'); }
+  catch (e) { const f = $('#shareLink'); f.value = url; f.hidden = false; f.select(); }
+};
+function fromLink(){
+  const q = new URLSearchParams(location.search), n = +q.get('domek');
+  if (!CAB[n]) return false;
+  const day = v => /^2027-\d\d-\d\d$/.test(v) && !isNaN(Date.parse(v)), a = q.get('od'), b = q.get('do'), g = +q.get('os');
+  if (day(a) && day(b) && b > a) { stay.from = a; stay.to = b; }
+  if (g >= 1 && g <= 6) stay.guests = g|0;
+  openTour(n); return true;
 }
 
 /* languages */
@@ -768,7 +820,7 @@ addEventListener('pointerdown', () => endCoach());
     shownPct = Math.min(goal, shownPct + 2.2);
     $('#pct').textContent = (shownPct|0) + '%'; arc.style.strokeDashoffset = 264*(1 - shownPct/100);
     if (shownPct < 100) return requestAnimationFrame(tick);
-    $('#boot').classList.add('off'); setTimeout(() => $('#boot').remove(), 700); startCoach(); evening().catch(() => {});
+    $('#boot').classList.add('off'); setTimeout(() => $('#boot').remove(), 700); if (!fromLink()) startCoach(); evening().catch(() => {});
   };
   requestAnimationFrame(tick);
 })();

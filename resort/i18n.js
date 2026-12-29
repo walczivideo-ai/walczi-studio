@@ -81,6 +81,17 @@ const D = {
 'Schowaj':['Hide','Ausblenden','Skrýt','Skryť'],
 'Pomieszczenia':['Rooms','Räume','Místnosti','Miestnosti'],
 'zajęty':['booked','belegt','obsazená','obsadená'],
+'Wyślij znajomym':['Send to friends','An Freunde senden','Poslat přátelům','Poslať priateľom'],
+'Link skopiowany':['Link copied','Link kopiert','Odkaz zkopírován','Odkaz skopírovaný'],
+'Stok':['Slope','Piste','Sjezdovka','Zjazdovka'],
+'Narty':['Ski hire','Skiverleih','Půjčovna','Požičovňa'],
+'Dodatki':['Extras','Extras','Doplňky','Doplnky'],
+'Śniadanie do domku':['Breakfast to your chalet','Frühstück in die Hütte','Snídaně do chaty','Raňajky do chaty'],
+'Skipass':['Lift pass','Skipass','Skipas','Skipas'],
+'Narty lub snowboard':['Skis or snowboard','Ski oder Snowboard','Lyže nebo snowboard','Lyže alebo snowboard'],
+'os. / dzień':['person / day','Pers. / Tag','os. / den','os. / deň'],
+'nocleg':['stay','Übernachtung','ubytování','ubytovanie'],
+'dodatki':['extras','Extras','doplňky','doplnky'],
 'Język':['Language','Sprache','Jazyk','Jazyk']
 };
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
