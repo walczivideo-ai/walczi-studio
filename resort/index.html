@@ -545,17 +545,46 @@ function sh(t, src){ const s = gl.createShader(t); gl.shaderSource(s, src); gl.c
 if (gl) {
   const pr = gl.createProgram();
   gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=p;gl_Position=vec4(p,0.,1.);}'));
-  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision highp float;varying vec2 v;uniform sampler2D t;uniform float yaw,pitch,th,asp;
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision highp float;varying vec2 v;uniform sampler2D t,m;uniform float yaw,pitch,th,asp,time,live;uniform vec4 st0,st1;
+  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+  /* one layer of flakes: a grid on the sphere, at most one flake in a cell */
+  float snow(float lon,float lat,float k,float speed){vec2 g=vec2(lon/6.2831853*k,lat/6.2831853*k+time*speed);
+    g.x+=sin(time*.5+floor(g.y)*1.7)*.22;vec2 id=floor(g),f=fract(g)-.5;id.x=mod(id.x,k);
+    if(h(id+k)<.6)return 0.;vec2 o=vec2(h(id+1.3),h(id+2.1))-.5;return smoothstep(.085,.025,length(f-o*.6));}
+  /* steam: soft noise rising from an oval */
+  float steam(vec2 uv,vec4 s){if(s.z<=0.)return 0.;float x=(fract(uv.x-s.x+.5)-.5)/s.z,y=(s.y-uv.y)/s.w;
+    if(y<0.||y>1.||abs(x)>1.6)return 0.;x+=(n(vec2(y*3.-time*.5,time*.2))-.5)*.7*y;
+    float a=n(vec2(x*2.2+9.,y*3.5-time*.55))*.65+n(vec2(x*5.,y*8.-time*1.1))*.35;
+    return smoothstep(.34,.82,a)*smoothstep(1.,.25,abs(x))*smoothstep(0.,.18,y)*smoothstep(1.,.35,y);}
   void main(){vec3 d=normalize(vec3(v.x*th*asp,v.y*th,1.));
   float c=cos(pitch),s=sin(pitch);d=vec3(d.x,d.y*c+d.z*s,-d.y*s+d.z*c);
   c=cos(yaw);s=sin(yaw);d=vec3(d.x*c+d.z*s,d.y,-d.x*s+d.z*c);
-  vec2 uv=vec2(atan(d.x,d.z)/6.2831853+.5,.5-asin(clamp(d.y,-1.,1.))/3.14159265);
-  gl_FragColor=texture2D(t,uv);}`));
+  float lon=atan(d.x,d.z),lat=asin(clamp(d.y,-1.,1.));
+  vec2 uv=vec2(lon/6.2831853+.5,.5-lat/3.14159265),q=uv;
+  if(live<.5){gl_FragColor=texture2D(t,uv);return;}
+  vec3 k=texture2D(m,uv).rgb;float warm=0.;
+  if(k.r>.01){vec3 a=texture2D(t,uv).rgb;warm=k.r*smoothstep(.15,.45,a.r-a.b)*smoothstep(.65,.9,a.r)*smoothstep(.25,.6,a.g);
+    q+=vec2(n(uv*vec2(700.,420.)+vec2(0.,time*2.1))-.5,n(uv*vec2(520.,330.)+vec2(7.,time*2.6))-.62)*vec2(.0012,.002)*warm;}
+  if(k.b>.01)q+=vec2(sin(uv.y*1400.+time*3.7),sin(uv.x*1100.+time*3.1))*.0007*k.b;
+  vec3 col=texture2D(t,q).rgb;
+  if(k.r>.01){float f=n(vec2(time*3.5,uv.x*300.))*.6+n(vec2(time*7.,uv.y*260.))*.4-.5;
+    col*=1.+warm*f*.32;col+=k.r*vec3(.05,.022,.004)*(n(vec2(time*2.6,3.))-.5);}
+  if(k.b>.01){float wet=k.b*smoothstep(0.,.06,col.g-col.r);vec2 g=uv*vec2(620.,330.),id=floor(g),f=fract(g)-.5;
+    float life=fract(time*(.5+h(id)*.8)+h(id+4.)),r=.1+.28*life;
+    float b=h(id+9.)>.45?smoothstep(r,r-.16,length(f))*(1.-life):0.;col=mix(col,vec3(.93,.99,1.),b*wet*.75);}
+  if(k.g>.01){float lum=dot(col,vec3(.3,.6,.1));
+    float out_=k.g*smoothstep(-.035,.015,col.b-col.r)*smoothstep(.09,.2,lum);
+    if(out_>.01){float fl=snow(lon,lat,58.,.34)*.9+snow(lon,lat,96.,.42)*.75+snow(lon,lat,150.,.5)*.55;
+      col=mix(col,vec3(.93,.96,1.),clamp(fl,0.,1.)*out_*.75);}}
+  float sm=max(steam(uv,st0),steam(uv,st1));col=mix(col,vec3(.8,.85,.92),sm*.42);
+  gl_FragColor=vec4(col,1.);}`));
   gl.linkProgram(pr); gl.useProgram(pr);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW);
   const a = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-  U = Object.fromEntries(['yaw','pitch','th','asp'].map(n => [n, gl.getUniformLocation(pr, n)]));
+  U = Object.fromEntries(['yaw','pitch','th','asp','t','m','time','live','st0','st1'].map(n => [n, gl.getUniformLocation(pr, n)]));
+  gl.uniform1i(U.t, 0); gl.uniform1i(U.m, 1);
 }
 /* widest view: 92° up and down, but never more than 125° left to right */
 const fovMax = () => Math.min(92, 2*Math.atan(Math.tan(62.5*Math.PI/180)/(cv.clientWidth/cv.clientHeight || 1))*180/Math.PI);
@@ -576,15 +605,34 @@ const AIM = {taras_p:[1.05,-.28], sauna:[-1.57,0], bilard:[.95,-.22]};
 function aim(f){ [yaw, pitch] = AIM[f] || [0, -.06]; fov = fovMax(); dirty = true; }
 /* point on the floor plan: the slope is to the right */
 const onPlan = (q, p) => [50 + (q[1] - (p ? 5.15 : 1.3))/21*100, 50 + q[0]/10*100];
-function paint(){
+/* the moving parts of a panorama: a small mask (red fire, green snow, blue water) and up to two steam clouds */
+const FX = {"salon_p":{"fire":[[695,588,32,24]],"snow":[[[430,463],[566,463],[566,583],[430,583]],[[741,465],[797,465],[797,580],[741,580]],[[863,482],[878,482],[878,568],[863,568]],[[901,467],[1020,342],[1140,465],[1140,570],[901,570]],[[1169,472],[1232,472],[1232,570],[1169,570]],[[1262,455],[1362,455],[1362,595],[1262,595]],[[1410,461],[1551,461],[1551,600],[1410,600]],[[1679,484],[1769,484],[1769,544],[1679,544]]],"steam":[[0.5317,0.5303,0.019,0.075]]},"salon_s":{"fire":[[678,585,26,24]],"snow":[[[498,460],[589,460],[589,581],[498,581]],[[751,426],[1014,191],[1285,421],[1285,633],[1167,647],[1014,649],[751,619]],[[1354,458],[1477,458],[1477,592],[1354,592]],[[1635,481],[1722,481],[1722,545],[1635,545]]]},"bilard":{"fire":[[70,647,16,43]],"snow":[[[221,390],[504,334],[504,785],[221,718]],[[899,436],[922,436],[922,636],[899,636]],[[983,416],[1225,258],[1352,467],[1352,585],[983,641]],[[1393,478],[1522,478],[1522,573],[1393,573]],[[1565,478],[1657,478],[1657,573],[1565,573]],[[1684,491],[1743,491],[1743,561],[1684,561]]],"steam":[[0.6064,0.5439,0.024,0.075]]},"taras_p":{"fire":[[111,546,11,14]],"snow":[[[353,6],[1669,6],[1664,877],[353,877]]],"water":[[[1298,626],[1367,586],[1567,582],[1618,649],[1516,658],[1413,647]]],"steam":[[0.71,0.6113,0.085,0.21]]},"taras_s":{"fire":[[276,584,19,21]],"snow":[[[358,6],[1664,6],[1664,877],[358,877]]]},"lazienka":{"snow":[[[1548,436],[1679,436],[1679,552],[1548,552]]]},"sypialnia":{"fire":[[833,704,17,20]],"snow":[[[939,541],[1033,450],[1126,541],[1126,629],[939,629]],[[1154,570],[1203,570],[1203,641],[1154,641]],[[1210,590],[1267,590],[1267,687],[1210,687]],[[1293,626],[1380,626],[1380,718],[1293,718]],[[650,649],[739,649],[739,749],[650,749]],[[848,590],[872,590],[872,672],[848,672]]]},"sypialnia_s":{"fire":[[788,726,18,16]],"snow":[[[838,590],[1048,362],[1242,568],[1242,718],[1157,748],[1048,754],[937,748],[838,726]],[[1293,627],[1380,627],[1380,713],[1293,713]],[[650,660],[707,660],[707,749],[650,749]]]},"sypialnia2":{"snow":[[[0,230],[256,252],[353,329],[353,733],[256,815],[0,831]],[[392,360],[428,360],[428,677],[392,677]],[[1920,232],[2048,232],[2048,826],[1920,826]]]}};
+let live = false, frame = 0, maskTex = null;
+function setLive(name){
+  const f = FX[name]; live = !!f && !calm;
+  if (!live) return;
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 512); x.globalCompositeOperation = 'lighter'; x.scale(.5, .5);
+  for (const [key, col] of [['snow','#0f0'], ['water','#00f']]) for (const poly of f[key] || []) { x.fillStyle = col; x.beginPath(); poly.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.fill(); }
+  for (const [a, b, rx, ry] of f.fire || []) { x.save(); x.translate(a, b); x.scale(rx*1.5, ry*1.5); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, '#f00'); g.addColorStop(.62, '#f00'); g.addColorStop(1, 'rgba(255,0,0,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore(); }
+  gl.activeTexture(gl.TEXTURE1);
+  if (!maskTex) maskTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, maskTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, c);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.activeTexture(gl.TEXTURE0);
+  const st = f.steam || [];
+  gl.uniform4fv(U.st0, st[0] || [0,0,0,0]); gl.uniform4fv(U.st1, st[1] || [0,0,0,0]);
+}
+function paint(ms){
   if (running) requestAnimationFrame(paint);
+  if (live && ms - frame > 32 && !document.hidden) { frame = ms; dirty = true; }   // about 30 frames a second
   const r = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth*r|0, h = cv.clientHeight*r|0;
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; dirty = true; }
   if (!dirty || !tex) return; dirty = false;
   fov = Math.min(fov, fovMax());
   const asp = w/h, th = Math.tan(fov*Math.PI/360);
   gl.viewport(0, 0, w, h);
-  gl.uniform1f(U.yaw, yaw); gl.uniform1f(U.pitch, pitch); gl.uniform1f(U.th, th); gl.uniform1f(U.asp, asp);
+  gl.uniform1f(U.live, live ? 1 : 0); gl.uniform1f(U.time, ((ms || 0)/1000) % 3600); gl.uniform1f(U.yaw, yaw); gl.uniform1f(U.pitch, pitch); gl.uniform1f(U.th, th); gl.uniform1f(U.asp, asp);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   placeMarks(th, asp);
 }
@@ -657,7 +705,7 @@ function load(name){
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    L.style.display = 'none'; $('#marks').style.visibility = ''; dirty = true;
+    setLive(name); L.style.display = 'none'; $('#marks').style.visibility = ''; dirty = true;
     const p = CAB[cab].p, next = Object.keys(SPOT(p)[room].go)[0]; if (next && !(navigator.connection && navigator.connection.saveData)) fetchPano(FILE(next, p)).catch(() => {});
   }).catch(() => { if (my === token) L.querySelector('span').textContent = t('Nie udało się wczytać widoku. Odśwież stronę.'); });
 }
