@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Domki pod stokiem</title>
+<meta name="description" content="Kliknij domek i wejdź do środka. Stok, lodowisko i widoki 360°. Wizualizacja pokazowa.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pl_PL">
+<meta property="og:url" content="https://walczi.studio/resort/">
+<meta property="og:title" content="Domki pod stokiem – wizualizacja 360°">
+<meta property="og:description" content="Kliknij domek i wejdź do środka. Stok, lodowisko i widoki 360°. Wizualizacja pokazowa.">
+<meta property="og:image" content="https://walczi.studio/resort/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Domki pod stokiem – wizualizacja 360°">
+<meta name="twitter:description" content="Kliknij domek i wejdź do środka. Stok, lodowisko i widoki 360°. Wizualizacja pokazowa.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111516'/%3E%3Cpath d='M7 16 16 8l9 8v9H7z' fill='%23d9a86f'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0d121b;color:#f2f4f8;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,select,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+button{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);border-radius:999px;padding:8px 14px;cursor:pointer}
+button:hover{background:rgba(255,255,255,.18)}
+button.on{background:#e87024;border-color:#e87024;color:#fff}
+.glass{background:rgba(14,19,29,.62);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);border-radius:16px}
+#view{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab}
+#world{position:absolute;left:0;top:0;transform-origin:0 0;width:1600px;height:900px}
+#world img,#fx{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+#img2{transition:opacity .7s}
+#fx{pointer-events:none}
+.pin{position:absolute;transform:translate(-50%,-100%) scale(var(--s,1));transform-origin:50% 100%;white-space:nowrap;line-height:1.2;text-align:center}
+.place{padding:4px 10px;font-size:12px;background:rgba(255,255,255,.9);color:#141a26;font-weight:700;border:0}
+.place.go{background:#e87024;color:#fff}
+.place.go:hover{background:#ff8838}
+div.place{border-radius:999px;pointer-events:none}
+.tip{position:fixed;pointer-events:none;display:none;width:230px;padding:8px;z-index:4}
+.tip img{width:100%;border-radius:9px;display:block;margin-bottom:6px}
+.over{position:fixed;inset:0;background:#0b0f17;z-index:10;display:none}
+.over.on{display:block}
+#mapBox{width:100%;height:100%;overflow:auto;display:flex}
+#mapBox img{margin:auto;width:100%;height:100%;object-fit:contain}
+@media(max-aspect-ratio:1/1){#mapBox img{width:auto;height:75%;max-width:none;margin:auto 0}}
+.x{position:absolute;right:12px;top:12px;z-index:2}
+#gl{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#tHead{position:absolute;left:12px;top:12px;padding:9px 14px}
+#book{position:absolute;right:12px;top:66px;z-index:4;width:290px;padding:14px;max-height:calc(100% - var(--dock,120px) - 80px);overflow:auto}
+#book h2{font-size:16px}
+#book ul{padding-left:18px;margin:6px 0 10px;opacity:.85;font-size:13px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+label{font-size:11px;opacity:.75;display:block}
+input,select{width:100%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:6px 8px;color-scheme:dark}
+select option{background:#151b27}
+.price{font-size:20px;font-weight:800;margin:6px 0 2px}
+.cta{width:100%;background:#e87024;border-color:#e87024;font-weight:700;padding:11px;margin-top:8px}
+.cta[disabled]{background:#555c69;border-color:#555c69;cursor:default}
+#toggleBook{position:absolute;right:12px;top:12px}
+#close{position:absolute;right:130px;top:12px}
+@media(max-width:860px){
+  #book{left:8px;right:8px;width:auto;top:auto;bottom:calc(var(--dock,120px) + 8px);max-height:48%}
+  #tHead{padding:6px 10px;max-width:40%}
+  #tHead b{font-size:13px}
+  #close,#toggleBook{padding:7px 11px;font-size:13px}
+  #close{right:124px}
+}
+#marks{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#marks button{position:absolute;left:0;top:0;pointer-events:auto;transform:translate(-50%,-50%);background:rgba(14,19,29,.72);backdrop-filter:blur(8px);font-weight:700;font-size:12.5px;padding:7px 13px;white-space:nowrap}
+#marks button::before{content:'';display:inline-block;width:6px;height:6px;margin:0 8px 1px 0;border:solid #f0b45c;border-width:2px 0 0 2px;transform:translateY(2px) rotate(45deg)}
+#mini{position:absolute;right:12px;top:62px;width:250px;padding:5px;z-index:3}
+#mini.big{width:min(640px,calc(100% - 24px))}
+.plan{position:relative;aspect-ratio:21/10}
+.plan img{width:100%;height:100%;display:block;border-radius:9px}
+.plan i{position:absolute;width:11px;height:11px;margin:-6px;border-radius:50%;background:#e87024;border:2px solid #fff;z-index:2;pointer-events:none}
+.plan b{position:absolute;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:22px solid rgba(232,112,36,.65);margin:0 -9px;transform-origin:50% 0;pointer-events:none;z-index:2}
+.plan button{position:absolute;transform:translate(-50%,-50%);padding:3px 8px;font-size:11px;font-weight:700;background:rgba(14,19,29,.8);white-space:nowrap}
+.plan button.on{background:#e87024}
+#mini:not(.big) .plan button{width:12px;height:12px;padding:0;font-size:0;border:2px solid #fff;background:rgba(14,19,29,.8)}
+#mini:not(.big) .plan button.on{opacity:0}
+#mini.big .plan b,#mini.big .plan i{display:none}
+#mini small{display:block;text-align:center;font-size:11px;opacity:.8}
+#floors{display:flex;gap:4px;justify-content:center;padding:4px 0 2px}
+#floors button,#homeFloors button{padding:3px 10px;font-size:11px}
+#home{position:absolute;inset:0;z-index:2;background:#0e131e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:70px 14px var(--dock,130px)}
+#home .plan{width:min(1100px,100%,calc((100vh - 250px)*2.1))}
+#home .plan button{font-size:13px;padding:7px 12px}
+#load{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden}
+#load .bg{position:absolute;inset:-30px;background:center/cover;filter:blur(16px) brightness(.6)}
+#load b,#load span{position:relative;text-shadow:0 1px 6px #000}
+#load b{font-size:22px}
+@media(max-width:860px){#mini{width:150px;top:58px;right:8px}#mini.big{width:calc(100% - 16px)}#home .plan button{font-size:10.5px;padding:4px 7px}}
+/* place labels */
+.place{display:flex;align-items:center;gap:7px;padding:4px 12px 4px 4px;background:rgba(12,17,28,.86);color:#fff;font-weight:650;font-size:13px;border:1px solid rgba(255,255,255,.22);box-shadow:0 4px 14px rgba(0,0,0,.45);letter-spacing:.2px;overflow:visible}
+div.place{transform:translate(-50%,calc(-100% - 9px)) scale(var(--s,1));transform-origin:50% calc(100% + 9px)}
+.place svg{width:22px;height:22px;padding:4px;border-radius:50%;background:#e87024;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.place::after{content:'';position:absolute;left:50%;top:100%;width:2px;height:9px;margin-left:-1px;background:rgba(255,255,255,.7)}
+@media(max-width:860px){#mini{width:176px}#floors button{padding:3px 7px;font-size:10.5px}}
+#langBtn{display:flex;align-items:center;gap:6px}
+.langs{position:fixed;z-index:30;display:none;flex-direction:column;gap:4px;padding:8px;min-width:150px}
+.langs.on{display:flex}
+.langs button{text-align:left}
+#snd.off{opacity:.55;text-decoration:line-through}
+.cal{margin:8px 0;font-size:12px}
+.cal h3{font-size:13px;margin:6px 0 3px;text-transform:capitalize}
+.cal div.g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal button{padding:3px 0;border-radius:6px;border:0;font-size:11px}
+.cal button.busy{color:#ff8b80;text-decoration:line-through;background:rgba(255,107,94,.12)}
+.cal button.sel{background:#e87024;color:#fff}
+.cal button:disabled{opacity:.35;cursor:default}
+.link{background:none;border:0;padding:2px 0;text-decoration:underline;font-size:12px;color:#ffc48a;border-radius:0}
+svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
+button:has(>svg.ic){display:inline-flex;align-items:center;justify-content:center;gap:6px}
+/* top of the overview: one line of text and the controls in the right corner */
+#top{position:fixed;left:0;right:0;top:0;padding:10px 10px 34px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none;background:linear-gradient(rgba(9,15,28,.62),rgba(9,15,28,.34) 60%,rgba(9,15,28,0))}
+#top>*{pointer-events:auto}
+.bar{display:flex;gap:3px;padding:4px;border-radius:999px}
+.bar button{border-color:transparent;background:transparent;padding:7px 12px;font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.bar button.on{background:#f3ede3;color:#1b1f1f}
+#ask{align-self:center;text-align:center;pointer-events:none;padding:0 12px}
+#ask h1{font:500 23px/1.25 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;letter-spacing:.2px;text-shadow:0 1px 3px rgba(0,0,0,.75),0 0 18px rgba(0,0,0,.45);text-wrap:balance}
+#legend{display:flex;gap:14px;justify-content:center;margin-top:5px;font-size:12px;font-weight:600;text-shadow:0 1px 3px #000}
+#legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;background:#bfe6c6}
+#legend i.t{background:#f3beb8}
+@media(min-width:1300px){#top{padding-top:12px}#ask{position:absolute;left:50%;transform:translateX(-50%);top:14px;white-space:nowrap}#ask h1{font-size:28px}}
+@media(max-width:400px){.bar button{padding:7px 9px;font-size:12.5px}.bar svg.ic{width:16px;height:16px}}
+/* cabin numbers: pastel green = free, pastel red = booked */
+.cab{width:40px;height:40px;padding:0;border-radius:50% 50% 50% 4px;transform:translate(-50%,-118%) scale(var(--s,1)) rotate(-45deg);transform-origin:50% 118%;background:#bfe6c6;color:#1d4a2b;border:2.5px solid #fff;box-shadow:0 4px 12px rgba(10,20,40,.45);font:700 18px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center}
+.cab span{transform:rotate(45deg)}
+.cab.taken{background:#f3beb8;color:#70251f}
+.cab:hover,.cab.hot{background:#e4f6e7;z-index:3}
+.cab.taken:hover,.cab.taken.hot{background:#fbdcd8}
+/* a hand that taps one cabin until the visitor opens any of them */
+.tap{position:absolute;width:44px;height:44px;margin:-4px 0 0 -14px;pointer-events:none;transform:scale(var(--s,1));transform-origin:14px 4px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+.tap svg{width:100%;height:100%;animation:press 1.5s ease-in-out infinite}
+.hand{fill:#fff;stroke:#1b1f1f;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round}
+@keyframes press{0%,100%{transform:translate(7px,9px)}45%,60%{transform:translate(0,0)}}
+#coach{position:fixed;inset:0;z-index:8;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;background:rgba(5,9,18,.62);text-align:center;transition:opacity .5s}
+#coach.off{opacity:0}
+#coach svg{width:74px;height:74px;animation:move 1.7s ease-in-out infinite}
+#coach b{font-size:19px;line-height:1.35;max-width:340px;text-wrap:balance}
+@keyframes move{0%,100%{transform:translateX(-34px) rotate(-7deg)}50%{transform:translateX(34px) rotate(7deg)}}
+#boot{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;overflow:hidden;background:#0d121b;transition:opacity .6s}
+#boot.off{opacity:0;pointer-events:none}
+#boot .bg{position:absolute;inset:-30px;background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAkAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDmnKyy/IhRe2Gzj2zWloV9JYXQy4EDnawbt70jaNdwkK8EjOwG1F5x6jNWIfD17Lhli8vnnzWGT+FWSa+raLHcQtd2eUkxuKp0b6e9YMmoXM1uLa4w/l8B2B3D1FdlasLaJYpmOVABduF/OqeoWmno8l09uC0eCcsFUkn69aQHHiMZJYrgdBmrqXU/lGGOdxEcjYCQOa1hv+Z1tR5Dc8xcrz3A5qEQW3mLMYl4AbAOAT9egpXHYpwaNczEPIDHDjcZHXjHXNaMOn6TJEUimWaQD727BP0q5cXby2ksPm4zwvHAz6noa52QvBJ+9VkI6cY/XvQB20bNtO5SpBI57/SoIy4kkgeWTzBllbgZU9x9Olc9Z+I55brExWOJwCF/unp+RroYLpSm5yFH95jVWFcijsVtTvjLyMc7zI+ePxqZDa3LA+V5jLg5ZOmRnvWNqOo2wuJHjunkLJ5WyLoDzyT+NaGk3cN9GHidkaMbXizwD7nvSGW5VYSq6xk4GMBuPyqGawiuC0jJ5UrdWQ8n69jVqSaOIZldUHqxwKonU2nJWxgab/po3yoPx7/hQArWEJhLby/yY+98px046VnySQz23yW4ZlX5pMYRP8fwqy9pM0mb6VXhAyVU7UB9Md/xp0F4jObaSJUOSPLUZGM8Z7DjtRYVziGuHMts5wSU7jPTpWzrB83SPPf7yYwO3PtRRVrqT1RlSfLaNJnJLLw3IGfat2BFsLFr+HJn6AseBx6UUVBZf02L+0bZLm9Zp2JOEY/KPwo1a6mtTapC2wF8HHcdKKKaEy9cWsc1kIn3bWGTg8k1j6jKY1EcYCZJXev3sYB60UUMR//Z) center/cover;filter:blur(18px) brightness(.55)}
+#boot .ring{position:relative;width:92px;height:92px}
+#boot circle{fill:none;stroke-width:3;stroke:rgba(255,255,255,.2)}
+#boot circle+circle{stroke:#fff;stroke-linecap:round;stroke-dasharray:264;stroke-dashoffset:264;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .12s linear}
+#boot .ring span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
+#boot p{position:relative;font-size:15px;letter-spacing:.3px}
+/* dock at the bottom of the 360 view: pick a cabin, pick a room, can be folded away */
+#dock{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+#dock>*{pointer-events:auto}
+#fold{background:#f3ede3;color:#1b1f1f;border:0;border-radius:14px 14px 0 0;padding:6px 18px 5px;font-weight:700;font-size:13px}
+#fold::after{content:'';display:inline-block;width:7px;height:7px;margin-left:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+#dock.folded #fold::after{transform:translateY(2px) rotate(-135deg)}
+#panel{width:100%;background:rgba(14,19,29,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:2px solid #f3ede3;padding:8px 8px calc(9px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+#dock.folded #panel{display:none}
+#switch{display:flex;gap:5px;align-items:center;justify-content:center;white-space:nowrap}
+#switch span{font-weight:700;font-size:12.5px;margin-right:5px}
+#switch button{width:34px;height:34px;padding:0;font-weight:800;border:2px solid transparent;background:#bfe6c6;color:#1d4a2b}
+#switch button.taken{background:#f3beb8;color:#70251f}
+#switch button.on{border-color:#fff;box-shadow:0 0 0 2px #e87024}
+#rooms{display:flex;gap:6px;justify-content:safe center;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+#rooms button{flex:none;font-size:13px}
+@media(max-width:600px){#switch span{font-size:11.5px;margin-right:2px}#switch button{width:31px;height:31px}}
+@media(prefers-reduced-motion:reduce){.tap svg,#coach svg{animation:none}}
+</style>
+</head>
+<body>
+<div id="view"><div id="world">
+  <img id="img1" src="img/aerial_day.jpg" alt="Wizualizacja resortu z góry">
+  <img id="img2" alt="" style="opacity:0;display:none">
+  <canvas id="fx" width="1600" height="900"></canvas>
+  <div id="pins"></div>
+</div></div>
+<canvas id="snow" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
+<div id="top">
+  <div class="bar glass">
+    <button id="eve"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg><span></span></button><button id="day" class="on"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg><span></span></button>
+    <button id="mapBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5zM9 4v13.5M15 6.5V20"/></svg><span></span></button><button id="langBtn" aria-label="Język"></button>
+  </div>
+  <div id="ask"><h1></h1><div id="legend"></div></div>
+</div>
+<div id="coach" hidden><svg viewBox="0 0 24 24"><path class="hand" d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5c0 4-2.5 6.5-6 6.5-2.5 0-3.8-1-5.2-3L3.6 14.2a1.5 1.5 0 0 1 2.4-1.8L9 15V9"/></svg><b></b></div>
+<div id="boot"><div class="bg"></div><div class="ring"><svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="42"/><circle id="arc" cx="46" cy="46" r="42"/></svg><span id="pct">0%</span></div><p></p></div>
+<div class="tip glass" id="tip"></div>
+<div class="langs glass" id="langs"></div>
+
+<div class="over" id="map"><div id="mapBox"><img src="img/mapka.jpg" alt="Mapka resortu z odległościami"></div><button class="x glass" id="mapClose">Zamknij ✕</button></div>
+
+<div class="over" id="tour">
+  <canvas id="gl"></canvas>
+  <div id="marks"></div>
+  <div id="home" hidden><b id="homeT">Kliknij pomieszczenie, żeby wejść do środka</b><div id="homeFloors"></div><div class="plan" id="big"></div></div>
+  <div id="load"><div class="bg"></div><b></b><span></span></div>
+  <div id="mini" class="glass"><div class="plan" id="small"></div><div id="floors"></div><small>Dotknij, aby powiększyć</small></div>
+  <div id="tHead" class="glass"><b id="tName"></b><div class="sub">Wizualizacja</div></div>
+  <button class="glass" id="close">← Resort</button>
+  <button class="glass" id="toggleBook">Rezerwacja</button>
+  <button class="glass" id="tourLang" aria-label="Język" hidden></button>
+  <div id="book" class="glass"></div>
+  <div id="dock"><button id="fold"></button><div id="panel"><div id="switch"></div><div id="rooms"></div></div></div>
+</div>
+
+<script src="data.js"></script>
+<script src="i18n.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const t = I18N.t;
+const W = 1600, H = 900;
+const CAB = {1:{p:1,d:85,free:1},2:{p:1,d:105,free:0},3:{p:0,d:130,free:1},4:{p:0,d:150,free:1},5:{p:0,d:170,free:0},6:{p:0,d:195,free:1}};
+const PRICE = p => p ? 1290 : 790;
+
+/* ---------- full screen view: drag and zoom ---------- */
+const view = $('#view'), world = $('#world');
+let z = 1, tx = 0, ty = 0;
+const minZ = () => Math.max(innerWidth/W, innerHeight/H);   // always fills the whole screen
+function apply(){
+  z = Math.max(minZ(), Math.min(minZ()*2.6, z));
+  tx = Math.min(0, Math.max(innerWidth - W*z, tx));
+  ty = Math.min(0, Math.max(innerHeight - H*z, ty));
+  world.style.transform = `translate(${tx}px,${ty}px) scale(${z})`;
+  world.style.setProperty('--s', Math.min(1.35, Math.max(.9, z/minZ())) * (innerWidth < 600 ? .82 : 1) / z);
+}
+function fit(){ z = minZ(); if (innerWidth < innerHeight) tx = innerWidth/2 - 1080*z; else tx = (innerWidth - W*z)*.68; ty = (innerHeight - H*z)*.75; apply(); }
+function zoomAt(f, x, y){ const nz = Math.max(minZ(), Math.min(minZ()*2.6, z*f)); tx = x - (x-tx)*nz/z; ty = y - (y-ty)*nz/z; z = nz; apply(); }
+addEventListener('resize', () => fit()); fit();
+const vp = new Map(); let pd = 0, moved = 0;
+view.onpointerdown = e => { endCoach(); vp.set(e.pointerId, [e.clientX, e.clientY]); if (vp.size === 1) moved = 0; };
+addEventListener('pointerup', e => { vp.delete(e.pointerId); pd = 0; });
+addEventListener('pointercancel', e => { vp.delete(e.pointerId); pd = 0; });
+view.onpointermove = e => {
+  if (!vp.has(e.pointerId)) return;
+  const [x, y] = vp.get(e.pointerId); vp.set(e.pointerId, [e.clientX, e.clientY]);
+  moved += Math.abs(e.clientX-x) + Math.abs(e.clientY-y);
+  if (vp.size === 2) { const [a, b] = [...vp.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]); if (pd) zoomAt(d/pd, (a[0]+b[0])/2, (a[1]+b[1])/2); pd = d; return; }
+  tx += e.clientX-x; ty += e.clientY-y; apply();
+};
+view.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY*.0015), e.clientX, e.clientY); }, {passive:false});
+
+/* ---------- pins ---------- */
+function pin(xy, cls, html, fn, dx = 0){
+  const e = document.createElement(fn ? 'button' : 'div');
+  e.className = 'pin ' + cls; e.innerHTML = html;
+  e.style.left = (xy[0]*W+dx) + 'px'; e.style.top = (xy[1]*H) + 'px';
+  if (fn) e.onclick = () => { if (moved < 8) fn(); };
+  $('#pins').appendChild(e); return e;
+}
+const tip = $('#tip');
+for (const k of ['p','s']) new Image().src = `img/typ_${k}.jpg`;
+/* the six houses on the picture, in world pixels */
+const HOUSE = {1:[814,220,110,66],2:[876,244,116,68],3:[976,274,96,64],4:[1056,306,100,66],5:[1146,340,104,76],6:[1248,382,112,84]};
+const marks = [];
+function showTip(n, el){
+  const c = CAB[n], r = el.getBoundingClientRect();
+  tip.innerHTML = `<img src="img/typ_${c.p?'p':'s'}.jpg" alt="" width="460" height="300" style="height:auto"><b>${t('Domek')} ${n} · ${t(c.p?'premium':'standard')}</b><br>${c.d} m ${t('do stoku')} · ${PRICE(c.p)} ${t('zł za noc')}<br>${t(c.free?'wolny':'zajęty w tym terminie')}`;
+  tip.style.display = 'block';
+  tip.style.left = Math.max(8, Math.min(innerWidth-238, r.left + r.width/2 - 115)) + 'px';
+  const above = r.top - tip.offsetHeight - 10;
+  tip.style.top = (above > 8 ? above : r.bottom + 10) + 'px';
+}
+for (const [n, c] of Object.entries(CAB)) {
+  const [hx, hy, hw, hh] = HOUSE[n];
+  const house = document.createElement('button'); house.className = 'house'; house.tabIndex = -1;
+  house.style.cssText = `left:${hx}px;top:${hy}px;width:${hw}px;height:${hh}px`;
+  house.onclick = () => { if (moved < 8) openTour(+n); };
+  $('#pins').appendChild(house);
+  const b = pin([(hx + hw*.5)/W, (hy + hh*.3)/H], 'cab' + (c.p ? ' prem' : '') + (c.free ? '' : ' taken'), `<span>${n}</span>`, () => openTour(+n));
+  marks.push(b);
+  for (const [el, other] of [[house, b], [b, house]]) {
+    el.onpointerenter = e => { if (e.pointerType === 'touch') return; other.classList.add('hot'); showTip(+n, b); };
+    el.onpointerleave = () => { other.classList.remove('hot'); tip.style.display = 'none'; };
+  }
+}
+const tap = document.createElement('div'); tap.className = 'tap';
+tap.innerHTML = '<svg viewBox="0 0 24 24"><path class="hand" d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5c0 4-2.5 6.5-6 6.5-2.5 0-3.8-1-5.2-3L3.6 14.2a1.5 1.5 0 0 1 2.4-1.8L9 15V9"/></svg>';
+tap.style.left = marks[2].style.left; tap.style.top = (parseFloat(marks[2].style.top) - 22) + 'px';
+$('#pins').appendChild(tap);
+const ICON = {
+  restauracja:'<path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 1-3 4-3 8h3v10"/>',
+  wypozyczalnia:'<path d="M5 3l9 15c1 2 3 3 5 2M19 3l-9 15c-1 2-3 3-5 2"/>',
+  szkolka:'<circle cx="12" cy="5" r="2.5"/><path d="M12 8v7M7 11l5-1 5 1M9 21l3-6 3 6"/>',
+  lodowisko:'<path d="M7 4h5v7l6 2v3H7zM4 20h16M9 16v4M16 16v4"/>',
+  parking:'<path d="M8 20V4h5a5 5 0 0 1 0 10H8"/>'};
+const PL = MOTION.places;
+const places = [['restauracja','Restauracja',0],['wypozyczalnia','Wypożyczalnia sprzętu',-.006],['szkolka','Szkółka dla dzieci',0],['lodowisko','Lodowisko',-.022],['parking','Parking',0]]
+  .map(([k, name, dy]) => [pin([PL[k][0], PL[k][1]+dy], 'place', ''), k, name]);
+
+function sample(arr, s){ const q = s*(arr.length-1), i = Math.min(arr.length-2, Math.max(0, Math.floor(q))), t = q-i; return arr[i].map((v, k) => v + (arr[i+1][k]-v)*t); }
+/* ---------- life on the slope: skiers, chairs, snow ---------- */
+const fx = $('#fx'), g = fx.getContext('2d');
+const RES = 2; fx.width = W*RES; fx.height = H*RES;                       // sharp when zoomed to the slope
+const COL = ['#ff4a3a','#2f9bff','#ffc21a','#ff7a1a','#35d07f','#f4f6fa','#e8479b'];
+const rnd = (a, b) => a + Math.random()*(b-a);
+const L = MOTION.lanes;
+const newSkier = s => ({n: [0,1,2,3,4,8,9,5,6,7,0,1,2][Math.random()*13|0], s, v:rnd(.022,.062), lane:rnd(.6,7.4), amp:rnd(.5,1.5), f:rnd(14,34), ph:rnd(0,6.28), c:COL[Math.random()*COL.length|0], board:Math.random() < .25, trail:[]});
+const skiers = Array.from({length:32}, () => newSkier(rnd(0,1)));
+function line(x1, y1, x2, y2, col, w){ g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+function blob(x, y, rx, ry, col){ g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.3); g.fill(); }
+/* photographed people cut from one AI sheet: 0-4 and 8-9 skiers, 5-7 snowboarders, 10-14 skaters; all face down-right */
+const FIG = [[0, 118], [122, 164], [290, 131], [425, 136], [565, 146], [715, 100], [819, 124], [947, 99], [1050, 146], [1200, 136], [1340, 86], [1430, 76], [1510, 70], [1584, 80], [1668, 77]];
+const atlas = new Image(); let fig = null;
+let figs = null, isDay = true;
+/* muted colours and the blue cast of the evening, so the figures sit in the picture */
+function tone(sat, r, gr, b){
+  const c = document.createElement('canvas'); c.width = atlas.width/2; c.height = atlas.height/2;
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(atlas, 0, 0, c.width, c.height);
+  const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { const l = .3*d[i] + .59*d[i+1] + .11*d[i+2]; d[i] = (l + (d[i]-l)*sat)*r; d[i+1] = (l + (d[i+1]-l)*sat)*gr; d[i+2] = (l + (d[i+2]-l)*sat)*b; }
+  x.putImageData(im, 0, 0); return c;
+}
+atlas.onload = () => { figs = [tone(.6, .74, .8, .95), tone(.8, .95, .97, 1)]; fig = figs[isDay ? 1 : 0]; };
+atlas.src = 'img/people.webp';
+function person(n, x, y, h, flip, lean, part = 1){
+  if (!fig) return;
+  const [sx, sw] = FIG[n], w = h*sw/128;
+  g.save(); g.translate(x, y); if (lean) g.rotate(lean); if (flip) g.scale(-1, 1);
+  g.drawImage(fig, sx/2, 0, sw/2, 64*part, -w/2, -h, w, h*part);
+  g.restore();
+}
+function skier(k, dt){
+  k.s += k.v*dt; if (k.s > 1) Object.assign(k, newSkier(0));
+  const lane = Math.max(0, Math.min(7.99, k.lane + Math.sin(k.s*k.f + k.ph)*k.amp)), i = lane|0, t = lane-i;
+  const a = sample(L[i], k.s), b = sample(L[i+1], k.s);
+  const x = (a[0]+(b[0]-a[0])*t)*W, y = (a[1]+(b[1]-a[1])*t)*H, m = Math.max(3, a[2]*H*1.35);
+  const turn = Math.cos(k.s*k.f + k.ph);
+  k.trail.push([x, y]); if (k.trail.length > 26) k.trail.shift();
+  g.lineCap = 'round';
+  for (let j = 1; j < k.trail.length; j++) line(k.trail[j-1][0], k.trail[j-1][1], k.trail[j][0], k.trail[j][1], `rgba(120,142,180,${.24*j/k.trail.length})`, m*.24);
+  blob(x + m*.8, y, m*1.1, m*.28, 'rgba(30,48,90,.3)');
+  if (Math.abs(turn) > .7) for (let j = 0; j < 3; j++) blob(x - Math.sign(turn)*m*rnd(.4,1.1), y + rnd(-.3,.3)*m, m*.18, m*.14, 'rgba(225,235,250,.6)');
+  person(k.n, x, y + m*.25, m*2.15, turn < -.15, turn*.12);
+}
+function chairs(time){
+  MOTION.cables.forEach((c, side) => {
+    for (let i = 0; i < 20; i++) {
+      let s = (i/20 + time*.007) % 1; if (side) s = 1-s;
+      const [x, y, x2, y2, m] = sample(c, s), M = Math.max(1.8, m*H);
+      const sway = Math.sin(time*1.3 + i*2.1)*M*.08, X = x2*W + sway, Y = y2*H;
+      line(x*W, y*H, X, Y - M*.75, '#3a3f48', Math.max(.45, M*.09));
+      line(X - M*.7, Y - M*.75, X + M*.7, Y - M*.75, '#4a505a', M*.08);
+      line(X - M*.7, Y - M*.75, X - M*.7, Y, '#4a505a', M*.08); line(X + M*.7, Y - M*.75, X + M*.7, Y, '#4a505a', M*.08);
+      if ((i+side) % 3) for (const d of [-.3, .32]) person(10 + (i + (d > 0)*2) % 5, X + d*M, Y + M*.6, M*1.45, d > 0, 0, .66);
+      line(X - M*.75, Y, X + M*.75, Y, '#23262d', M*.2);
+    }
+  });
+}
+/* skaters circling on the ice rink */
+const skaters = Array.from({length: 11}, (_, i) => ({a: i*2.4, r: .25 + .6*((i*7)%11)/11, v: (.16 + .09*((i*5)%7)/7)*(i%6 === 0 ? -1 : 1), n: 10 + i%5}));
+function rink(time){
+  skaters.map(k => { const a = k.a + time*k.v/k.r*.8, x = .606 + Math.cos(a)*k.r*.047 + Math.sin(a)*k.r*.004, y = .5715 + Math.sin(a)*k.r*.030; return [y, x, -Math.sin(a)*k.v, k]; })
+    .sort((p, q) => p[0]-q[0]).forEach(([y, x, dir, k]) => {
+      const h = H*(k.n === 13 ? .012 : .0152);
+      blob(x*W + h*.3, y*H, h*.34, h*.1, 'rgba(30,60,100,.3)');
+      person(k.n, x*W, y*H + h*.05, h, dir < 0, Math.sin(time*3 + k.a*5)*.07);
+    });
+}
+/* steam over the jacuzzis, smoke from the chimneys: soft puffs that rise and drift */
+function puffs(list, time, n, rise, size, rgb, alpha){
+  list.forEach(([x, y, m], a) => {
+    const M = m*H;
+    for (let i = 0; i < n; i++) {
+      const k = (time*.16 + i/n + a*.37) % 1;
+      const px = x*W + (Math.sin(k*7 + i*1.7 + a)*.35 + k*k*rise*.45)*M, py = y*H - k*rise*M, r = M*size*(.4 + k);
+      const gr = g.createRadialGradient(px, py, 0, px, py, r);
+      gr.addColorStop(0, `rgba(${rgb},${alpha*Math.sin(Math.PI*k)})`); gr.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = gr; g.beginPath(); g.arc(px, py, r, 0, 6.3); g.fill();
+    }
+  });
+}
+const sn = $('#snow'), sg = sn.getContext('2d');
+const flakes = Array.from({length: Math.min(innerWidth, 1400) < 700 ? 46 : 110}, (_, i) => ({side: i % 2, u: Math.random()**1.7, y: Math.random(), r: rnd(1, 2.8), v: rnd(.035, .09), p: rnd(0, 6.28)}));
+function edgeSnow(dt){
+  if (sn.width !== innerWidth || sn.height !== innerHeight) { sn.width = innerWidth; sn.height = innerHeight; }
+  sg.clearRect(0, 0, sn.width, sn.height);
+  if (calm) return;
+  const band = Math.max(56, sn.width*.16);
+  for (const f of flakes) {
+    f.y += f.v*dt; f.p += dt; if (f.y > 1.02) { f.y = -.02; f.u = Math.random()**1.7; }
+    const d = f.u*band + Math.sin(f.p)*6, x = f.side ? sn.width - d : d;
+    sg.fillStyle = `rgba(255,255,255,${.85*(1 - f.u*.85)})`; sg.beginPath(); sg.arc(x, f.y*sn.height, f.r, 0, 6.3); sg.fill();
+  }
+}
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let last = 0;
+function loop(ms){
+  const dt = Math.min(.05, (ms-last)/1000 || 0); last = ms;
+  if (!$('#tour').classList.contains('on') && !$('#map').classList.contains('on')) {
+    g.setTransform(RES, 0, 0, RES, 0, 0); g.clearRect(0, 0, W, H);
+    const s = calm ? 0 : dt;
+    skiers.forEach(k => skier(k, s)); rink(calm ? 0 : ms/1000); chairs(calm ? 0 : ms/1000);
+    puffs(MOTION.steam, ms/1000, 9, 3.6, 1.1, '255,255,255', .5);
+    puffs(MOTION.smoke, ms/1000, 8, 6, 1.0, '196,200,212', .42);
+    edgeSnow(calm ? 0 : dt);
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function daytime(d){
+  const im = $('#img2');                       // img1 is the day picture, img2 the evening one on top
+  if (!d && !im.src) { im.src = 'img/aerial.jpg'; }
+  if (!d) im.style.display = 'block';
+  requestAnimationFrame(() => im.style.opacity = d ? 0 : 1);
+  isDay = d; if (figs) fig = figs[d ? 1 : 0];
+  $('#day').classList.toggle('on', d); $('#eve').classList.toggle('on', !d);
+}
+$('#day').onclick = () => { endCoach(); daytime(true); }; $('#eve').onclick = () => { endCoach(); daytime(false); };
+$('#mapBtn').onclick = () => { endCoach(); $('#mapBox img').src = `img/mapka${I18N.lang === 'pl' ? '' : '_' + I18N.lang}.jpg`; $('#map').classList.add('on'); const b = $('#mapBox'); b.scrollLeft = (b.scrollWidth-b.clientWidth)/2; };
+$('#mapClose').onclick = () => $('#map').classList.remove('on');
+
+/* ---------- 360 viewer, same behaviour as the house walkthrough: floor plan, minimap, doorway arrows ---------- */
+const cv = $('#gl'), gl = cv.getContext('webgl');
+let yaw = 0, pitch = -.08, fov = 80, tex = null, running = false, token = 0, cab = 0, room = 'salon', shown = '', U, dirty = true, home = false, floor = 0;
+function sh(t, src){ const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+if (gl) {
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=p;gl_Position=vec4(p,0.,1.);}'));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision highp float;varying vec2 v;uniform sampler2D t;uniform float yaw,pitch,th,asp;
+  void main(){vec3 d=normalize(vec3(v.x*th*asp,v.y*th,1.));
+  float c=cos(pitch),s=sin(pitch);d=vec3(d.x,d.y*c+d.z*s,-d.y*s+d.z*c);
+  c=cos(yaw);s=sin(yaw);d=vec3(d.x*c+d.z*s,d.y,-d.x*s+d.z*c);
+  vec2 uv=vec2(atan(d.x,d.z)/6.2831853+.5,.5-asin(clamp(d.y,-1.,1.))/3.14159265);
+  gl_FragColor=texture2D(t,uv);}`));
+  gl.linkProgram(pr); gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW);
+  const a = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  U = Object.fromEntries(['yaw','pitch','th','asp'].map(n => [n, gl.getUniformLocation(pr, n)]));
+}
+/* widest view: 92° up and down, but never more than 125° left to right */
+const fovMax = () => Math.min(92, 2*Math.atan(Math.tan(62.5*Math.PI/180)/(cv.clientWidth/cv.clientHeight || 1))*180/Math.PI);
+/* camera spots and doorways in cabin coordinates: x to the right of the front window, y towards the slope, z above the floor */
+const NAMES = {salon:'Salon z kuchnią', bilard:'Bilard', taras:'Taras z jacuzzi', sauna:'Sauna', sypialnia:'Sypialnia z widokiem', sypialnia2:'Druga sypialnia', lazienka:'Łazienka'};
+const SPOT = p => ({
+  salon: {p: p ? [.1,2.6,1.65] : [.1,1.7,1.6], f: 0, go: p ? {bilard:[-.9,8.2,.2], taras:[2.65,11.5,.9], lazienka:[1.6,-1.9,1], sauna:[-1.55,-3.2,.9], sypialnia:[-2,2.2,1]} : {taras:[2.65,4.8,.9], lazienka:[1.6,-1.9,1], sypialnia:[-2,2.2,1]}},
+  bilard: {p: [-2.9,7.6,1.75], f: 0, go: {salon:[-.2,4,.3], taras:[2.65,11.5,.9]}},
+  taras: {p: p ? [-.4,13.6,1.65] : [0,6.8,1.65], f: 0, go: p ? {salon:[2.65,11.6,1], bilard:[-.9,11.6,1]} : {salon:[2.65,4.9,1]}},
+  sauna: {p: [-1.95,-3.2,1.55], f: 0, go: {salon:[-1.55,-3.85,.9]}},
+  lazienka: {p: [2.3,-3.25,1.65], f: 0, go: {salon:[1.6,-1.9,1]}},
+  sypialnia: {p: [-.35,.15,4.45], f: 1, go: {salon:[-2,-.6,3], sypialnia2:[-1.4,-1.85,3.9]}},
+  sypialnia2: {p: [1.15,-4.45,4.5], f: 1, go: {sypialnia:[-1.4,-2.75,3.9]}},
+});
+const ROOMS = p => (p ? ['salon','bilard','taras','sauna','sypialnia','sypialnia2','lazienka'] : ['salon','taras','sypialnia','sypialnia2','lazienka']);
+const FILE = (r, p) => ({salon:'salon_'+(p?'p':'s'), taras:'taras_'+(p?'p':'s'), sypialnia: p?'sypialnia':'sypialnia_s'}[r] || r);
+const AIM = {taras_p:[1.05,-.28], sauna:[-1.57,0], bilard:[.95,-.22]};
+function aim(f){ [yaw, pitch] = AIM[f] || [0, -.06]; fov = fovMax(); dirty = true; }
+/* point on the floor plan: the slope is to the right */
+const onPlan = (q, p) => [50 + (q[1] - (p ? 5.15 : 1.3))/21*100, 50 + q[0]/10*100];
+function paint(){
+  if (running) requestAnimationFrame(paint);
+  const r = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth*r|0, h = cv.clientHeight*r|0;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; dirty = true; }
+  if (!dirty || !tex) return; dirty = false;
+  fov = Math.min(fov, fovMax());
+  const asp = w/h, th = Math.tan(fov*Math.PI/360);
+  gl.viewport(0, 0, w, h);
+  gl.uniform1f(U.yaw, yaw); gl.uniform1f(U.pitch, pitch); gl.uniform1f(U.th, th); gl.uniform1f(U.asp, asp);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  placeMarks(th, asp);
+}
+function placeMarks(th, asp){
+  const W = cv.clientWidth, H = cv.clientHeight, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  for (const b of $('#marks').children) {
+    const [dx, dy, dz] = b.vec;
+    const x = dx*cy - dz*sy, z1 = dx*sy + dz*cy, y = dy*cp - z1*sp, z = dy*sp + z1*cp;
+    const X = (x/(z*th*asp) + 1)/2*W, Y = (1 - y/(z*th))/2*H;
+    b.hidden = !(z > .15 && X > 40 && X < W-40 && Y > 70 && Y < H - dockH() - 24);
+    if (!b.hidden) { b.style.left = X + 'px'; b.style.top = Y + 'px'; }
+  }
+  for (const m of document.querySelectorAll('#mini .plan b')) m.style.transform = `rotate(${yaw*180/Math.PI - 90}deg)`;
+}
+const nm = id => t(id === 'taras' && !CAB[cab].p ? 'Taras' : NAMES[id]);
+function buildMarks(){
+  const box = $('#marks'); box.innerHTML = '';
+  const sp = SPOT(CAB[cab].p)[room];
+  for (const [to, q] of Object.entries(sp.go)) {
+    const b = document.createElement('button'); b.textContent = nm(to); b.hidden = true;
+    const d = [q[0]-sp.p[0], q[2]-sp.p[2], q[1]-sp.p[1]], n = Math.hypot(...d); b.vec = d.map(v => v/n);
+    b.onclick = () => { room = to; aim(FILE(to, CAB[cab].p)); show(); };
+    box.appendChild(b);
+  }
+}
+function plan(el, floorsEl, lvl, mini){
+  const p = CAB[cab].p, spots = SPOT(p);
+  el.innerHTML = `<img src="img/rzut_${p?'p':'s'}${lvl}.jpg" alt="${t('Rzut domku')}">`;
+  for (const id of ROOMS(p)) {
+    if (spots[id].f !== lvl) continue;
+    let [x, y] = onPlan(id === 'bilard' ? [-.9, 9.3] : spots[id].p, p);
+    if (!mini) x = Math.max(12, x);
+    const b = document.createElement('button'); b.textContent = b.title = nm(id); b.style.left = x+'%'; b.style.top = y+'%'; b.dataset.r = id;
+    if (id === room && !home) b.className = 'on';
+    b.onclick = e => { if (mini && !$('#mini').classList.contains('big')) return; e.stopPropagation(); $('#mini').classList.remove('big'); room = id; home = false; aim(FILE(id, p)); show(); };
+    el.appendChild(b);
+  }
+  if (mini && spots[room].f === lvl) { const [x, y] = onPlan(spots[room].p, p); for (const t of ['b','i']) { const m = document.createElement(t); m.style.left = x+'%'; m.style.top = y+'%'; el.appendChild(m); } }
+  floorsEl.innerHTML = '';
+  ['Parter','Piętro'].forEach((name, i) => { const b = document.createElement('button'); b.textContent = t(name); if (i === lvl) b.className = 'on'; b.onclick = e => { e.stopPropagation(); floor = i; plans(); dirty = true; }; floorsEl.appendChild(b); });
+}
+function plans(){ if (home) plan($('#big'), $('#homeFloors'), floor, false); plan($('#small'), $('#floors'), floor, true); }
+$('#mini').onclick = () => { $('#mini').classList.toggle('big'); $('#mini small').textContent = t($('#mini').classList.contains('big') ? 'Kliknij pomieszczenie' : 'Dotknij, aby powiększyć'); };
+const got = {};
+function fetchPano(name, onp){
+  if (got[name]) return got[name];
+  return got[name] = fetch('img/' + name + '.jpg').then(async r => {
+    if (!r.ok) throw new Error(r.status);
+    const total = +r.headers.get('content-length') || 0, rd = r.body.getReader(), parts = []; let n = 0;
+    for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); n += value.length; if (total && onp) onp(Math.min(99, n/total*100|0)); }
+    return createImageBitmap(new Blob(parts, {type: 'image/jpeg'}));
+  }).catch(e => { delete got[name]; throw e; });
+}
+function load(name){
+  if (!gl) return;
+  const my = ++token, L = $('#load');
+  L.style.display = 'flex'; L.querySelector('.bg').style.backgroundImage = TINY[name] ? `url(data:image/jpeg;base64,${TINY[name]})` : ''; L.querySelector('b').textContent = ''; L.querySelector('span').textContent = t('Wczytuję widok…');
+  $('#marks').style.visibility = 'hidden';
+  fetchPano(name, n => { if (my === token) L.querySelector('b').textContent = n + '%'; }).then(img => {
+    if (my !== token) return;
+    const c = document.createElement('canvas'); c.width = gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096 ? 4096 : 2048; c.height = c.width/2;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    if (tex) gl.deleteTexture(tex);
+    tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, c);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    L.style.display = 'none'; $('#marks').style.visibility = ''; dirty = true;
+    const p = CAB[cab].p, next = Object.keys(SPOT(p)[room].go)[0]; if (next && !(navigator.connection && navigator.connection.saveData)) fetchPano(FILE(next, p)).catch(() => {});
+  }).catch(() => { if (my === token) L.querySelector('span').textContent = t('Nie udało się wczytać widoku. Odśwież stronę.'); });
+}
+function start(){
+  $('#tour').classList.add('on'); tip.style.display = 'none';
+  if (!gl) { $('#load').style.display = 'flex'; $('#load span').textContent = t('Ta przeglądarka nie obsługuje widoku 360°'); return; }
+  if (!running) { running = true; requestAnimationFrame(paint); }
+}
+function chips(list, current, fn){
+  const box = $('#rooms'); box.innerHTML = '';
+  for (const [id, label] of list) { const b = document.createElement('button'); b.textContent = label; if (id === current) b.className = 'on'; b.onclick = () => fn(id); box.appendChild(b); }
+  const on = box.querySelector('.on'); if (on) box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth)/2;
+}
+/* the dock height is needed by the other floating boxes */
+const dockH = () => $('#dock').offsetHeight;
+new ResizeObserver(() => { $('#tour').style.setProperty('--dock', dockH() + 'px'); dirty = true; }).observe($('#dock'));
+function foldText(){ $('#fold').textContent = t($('#dock').classList.contains('folded') ? 'Pomieszczenia' : 'Schowaj'); }
+$('#fold').onclick = () => { $('#dock').classList.toggle('folded'); foldText(); };
+/* switching the cabin keeps the same room and the same viewing direction, so two cabins can be compared */
+function show(){
+  const c = CAB[cab];
+  if (!ROOMS(c.p).includes(room)) room = 'salon';
+  $('#switch').innerHTML = `<span>${t('Wybierz domek')}</span>`;
+  for (const [n, k] of Object.entries(CAB)) {
+    const b = document.createElement('button'); b.textContent = n;
+    b.className = (+n === cab ? 'on ' : '') + (k.free ? '' : 'taken');
+    b.title = `${t('Domek')} ${n} · ${t(k.p?'premium':'standard')}`;
+    b.onclick = () => { cab = +n; show(); };
+    $('#switch').appendChild(b);
+  }
+  chips([['rzut', t('Rzut domku')], ...ROOMS(c.p).map(r => [r, nm(r)])], home ? 'rzut' : room, id => { home = id === 'rzut'; if (!home) { room = id; aim(FILE(id, c.p)); } show(); });
+  $('#tName').textContent = `${t('Domek')} ${cab} · ${t(c.p ? 'Premium' : 'Standard')}`;
+  booking(); buildMarks();
+  floor = SPOT(c.p)[room].f; $('#home').hidden = !home; $('#mini').hidden = home; plans();
+  const f = FILE(room, c.p); $('#tHead .sub').textContent = t('Wizualizacja');
+  if (f !== shown) { shown = f; load(f); }
+dirty = true;
+}
+
+const stay = {from: '2027-01-15', to: '2027-01-18', guests: 4};
+/* sample bookings: nights already taken, per cabin */
+const span = (a, b) => { const out = []; for (let d = new Date(a+'T12:00Z'); d < new Date(b+'T12:00Z'); d.setUTCDate(d.getUTCDate()+1)) out.push(d.toISOString().slice(0,10)); return out; };
+const BUSY = {1:[...span('2027-01-02','2027-01-07'), ...span('2027-01-23','2027-01-30'), ...span('2027-02-12','2027-02-15')],
+  2:[...span('2027-01-14','2027-01-20'), ...span('2027-02-01','2027-02-06')], 3:[...span('2027-01-08','2027-01-11'), ...span('2027-02-18','2027-02-22')],
+  4:[...span('2027-01-01','2027-01-04'), ...span('2027-01-29','2027-02-02')], 5:[...span('2027-01-15','2027-01-24'), ...span('2027-02-06','2027-02-09')],
+  6:[...span('2027-01-20','2027-01-25'), ...span('2027-02-24','2027-02-28')]};
+const isFree = n => !span(stay.from, stay.to).some(d => BUSY[n].includes(d));
+let calOpen = false;
+function calendar(){
+  const loc = {pl:'pl-PL', en:'en-GB', de:'de-DE', cs:'cs-CZ', sk:'sk-SK'}[I18N.lang], nights = span(stay.from, stay.to);
+  return [0, 1].map(m => {
+    const first = new Date(Date.UTC(2027, m, 1, 12)), lead = (first.getUTCDay()+6) % 7, len = new Date(Date.UTC(2027, m+1, 0)).getUTCDate();
+    const days = Array.from({length: len}, (_, i) => { const iso = `2027-0${m+1}-${String(i+1).padStart(2,'0')}`, busy = BUSY[cab].includes(iso);
+      return `<button data-d="${iso}" class="${busy ? 'busy' : nights.includes(iso) ? 'sel' : ''}" ${busy ? 'disabled' : ''}>${i+1}</button>`; }).join('');
+    return `<h3>${first.toLocaleDateString(loc, {month:'long', year:'numeric'})}</h3><div class="g">${'<i></i>'.repeat(lead)}${days}</div>`;
+  }).join('') + `<div class="sub" style="margin-top:4px"><span style="color:#e87024">■</span> ${t('twój pobyt')} · <span style="color:#ff8b80">■</span> ${t('zajęte')}</div>`;
+}
+let picking = false;
+function pickDay(iso){
+  const next = d => span(d, '2027-03-02')[1];
+  if (picking && iso > stay.from && !span(stay.from, iso).some(d => BUSY[cab].includes(d))) { stay.to = iso; picking = false; }
+  else { stay.from = iso; stay.to = next(iso); picking = true; }
+  booking();
+}
+function booking(){
+  const c = CAB[cab], max = c.p ? 6 : 5;
+  const feats = c.p ? ['ok. 170 m², do 6 osób','jacuzzi na tarasie i sauna','stół bilardowy z widokiem na stok','narożna sofa, duży kominek, regał na wino','łazienka z wanną i prysznicem']
+                    : ['ok. 110 m², do 5 osób','taras z leżakiem i stolikiem','narciarnia na sprzęt','łazienka z wanną i prysznicem'];
+  $('#book').innerHTML = `<h2>${t('Domek')} ${cab} · ${t(c.p?'Premium':'Standard')}</h2>
+  <div class="sub">${c.d} ${t('m pieszo do stoku')} · <span id="state"></span></div>
+  <ul>${feats.map(f => '<li>'+t(f)+'</li>').join('')}</ul>
+  <div class="row"><label>${t('Przyjazd')}<input type="date" id="from" value="${stay.from}"></label><label>${t('Wyjazd')}<input type="date" id="to" value="${stay.to}"></label></div>
+  <button class="link" id="calBtn">${t(calOpen ? 'Ukryj kalendarz' : 'Pokaż wolne terminy')}</button>
+  <div class="cal" ${calOpen ? '' : 'hidden'}>${calendar()}</div>
+  <label>${t('Goście')}<select id="guests">${Array.from({length: max}, (_, i) => `<option ${i+1 === Math.min(stay.guests, max) ? 'selected' : ''}>${i+1}</option>`).join('')}</select></label>
+  <div class="price" id="sum"></div><div class="sub">${PRICE(c.p)} ${t('zł za noc')} · ${t('ceny przykładowe')}</div>
+  <button class="cta" id="bookBtn"></button>`;
+  const sum = () => {
+    const n = Math.round((new Date(stay.to) - new Date(stay.from))/864e5), ok = n > 0 && isFree(cab);
+    const word = {pl: n === 1 ? 'noc' : n%10 > 1 && n%10 < 5 && (n%100 < 12 || n%100 > 14) ? 'noce' : 'nocy', en: n === 1 ? 'night' : 'nights', de: n === 1 ? 'Nacht' : 'Nächte', cs: n === 1 ? 'noc' : n < 5 ? 'noci' : 'nocí', sk: n === 1 ? 'noc' : n < 5 ? 'noci' : 'nocí'}[I18N.lang];
+    $('#sum').textContent = n > 0 ? `${(n*PRICE(c.p)).toLocaleString('pl-PL')} ${I18N.lang === 'pl' ? 'zł' : 'PLN'} · ${n} ${word}` : t('Wybierz daty');
+    $('#state').textContent = t(n <= 0 || isFree(cab) ? 'wolny' : 'zajęty w tym terminie'); $('#state').style.color = n <= 0 || isFree(cab) ? '#53d18a' : '#ff6b5e';
+    $('#bookBtn').disabled = !ok; $('#bookBtn').textContent = t(ok ? 'Zarezerwuj' : n > 0 ? 'Zajęty – wybierz inny termin' : 'Wybierz daty');
+  };
+  for (const id of ['from','to']) $('#'+id).onchange = e => { if (e.target.value) stay[id] = e.target.value; picking = false; booking(); };
+  $('#guests').onchange = e => { stay.guests = +e.target.value; };
+  $('#calBtn').onclick = () => { calOpen = !calOpen; booking(); };
+  for (const b of $('#book').querySelectorAll('.cal button')) b.onclick = () => pickDay(b.dataset.d);
+  sum();
+  $('#bookBtn').onclick = e => { e.target.textContent = t('To pokaz: nic nie zostało wysłane'); };
+}
+
+/* languages */
+const FLAG = body => `<svg viewBox="0 0 24 16" width="22" height="15" aria-hidden="true">${body}</svg>`;
+const FLAGS = {pl:FLAG('<path fill="#fff" d="M0 0h24v8H0z"/><path fill="#dc143c" d="M0 8h24v8H0z"/>'),
+  en:FLAG('<path fill="#012169" d="M0 0h24v16H0z"/><path stroke="#fff" stroke-width="3.2" d="M0 0l24 16M24 0L0 16"/><path stroke="#c8102e" stroke-width="1.3" d="M0 0l24 16M24 0L0 16"/><path stroke="#fff" stroke-width="5.3" d="M12 0v16M0 8h24"/><path stroke="#c8102e" stroke-width="3.2" d="M12 0v16M0 8h24"/>'),
+  de:FLAG('<path fill="#000" d="M0 0h24v16H0z"/><path fill="#dd0000" d="M0 5.33h24V16H0z"/><path fill="#ffce00" d="M0 10.67h24V16H0z"/>'),
+  cs:FLAG('<path fill="#fff" d="M0 0h24v8H0z"/><path fill="#d7141a" d="M0 8h24v8H0z"/><path fill="#11457e" d="M0 0l12 8L0 16z"/>'),
+  sk:FLAG('<path fill="#fff" d="M0 0h24v16H0z"/><path fill="#0b4ea2" d="M0 5.33h24V16H0z"/><path fill="#ee1c25" d="M0 10.67h24V16H0z"/><path fill="#ee1c25" stroke="#fff" stroke-width=".9" d="M4 4h7v4.5c0 2.3-2 3.6-3.5 4.2C6 12.1 4 10.8 4 8.5z"/><path stroke="#fff" stroke-width="1.1" d="M7.5 5v6M6 6.7h3M5.5 8.7h4"/>')};
+const touch = matchMedia('(pointer:coarse)').matches;
+const pannable = () => W*z - innerWidth > 40;
+function translate(){
+  document.documentElement.lang = I18N.lang; document.title = t('Domki pod stokiem');
+  $('#ask h1').textContent = t(touch ? 'Dotknij domku, do którego chcesz wejść' : 'Kliknij w domek, do którego chcesz wejść');
+  $('#legend').innerHTML = `<span><i></i>${t('wolny')}</span><span><i class="t"></i>${t('zajęty')}</span>`;
+  $('#coach b').textContent = t(pannable() ? (touch ? 'Przesuń w lewo i w prawo, aby zobaczyć resort' : 'Przeciągnij myszką, aby zobaczyć resort') : 'Kliknij w domek, do którego chcesz wejść');
+  if ($('#boot')) $('#boot p').textContent = t('Wczytywanie widoku');
+  for (const [id, s] of [['eve','Wieczór'],['day','Dzień'],['mapBtn','Mapka']]) $('#'+id+' span').textContent = t(s);
+  for (const [id, s] of [['homeT','Kliknij pomieszczenie, żeby wejść do środka'],['close','← Resort'],['toggleBook','Rezerwacja']]) $('#'+id).textContent = t(s);
+  $('#mapClose').innerHTML = `${t('Zamknij ✕').replace(' ✕', '')} <svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+  foldText();
+  $('#mapBox img').alt = t('Mapka resortu z odległościami'); $('#mini small').textContent = t('Dotknij, aby powiększyć');
+  $('#langBtn').innerHTML = FLAGS[I18N.lang]; $('#tourLang').innerHTML = FLAGS[I18N.lang];
+  for (const [el, k, name] of places) el.innerHTML = `<svg viewBox="0 0 24 24">${ICON[k]}</svg>${t(name)}`;
+  marks.forEach((b, i) => b.setAttribute('aria-label', `${t('Domek')} ${i+1}`));
+  $('#langs').innerHTML = Object.entries(I18N.LANGS).map(([k, v]) => `<button data-l="${k}" class="${k === I18N.lang ? 'on' : ''}">${FLAGS[k]} ${v}</button>`).join('');
+  for (const b of $('#langs').children) b.onclick = () => { I18N.set(b.dataset.l); $('#langs').classList.remove('on'); };
+
+  if (cab && $('#tour').classList.contains('on')) show();
+}
+$('#langBtn').onclick = e => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(), m = $('#langs'); m.classList.toggle('on'); m.style.top = (r.bottom+6) + 'px'; m.style.left = Math.max(8, Math.min(innerWidth-170, r.right-160)) + 'px'; };
+addEventListener('click', () => $('#langs').classList.remove('on'));
+addEventListener('lang', translate);
+
+function openTour(n){
+  endCoach(); tap.remove(); $('#dock').classList.remove('folded'); foldText(); cab = n; room = 'salon'; shown = ''; home = false; $('#book').style.display = 'none'; $('#mini').classList.remove('big');
+  start(); aim(FILE('salon', CAB[n].p)); show();
+}
+$('#toggleBook').onclick = () => { const b = $('#book'); b.style.display = b.style.display === 'none' ? '' : 'none'; };
+$('#close').onclick = () => { running = false; $('#tour').classList.remove('on');};
+addEventListener('keydown', e => { if (e.key === 'Escape') { $('#close').click(); $('#mapClose').click(); } });
+const pts = new Map(); let pinch = 0;
+cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); };
+cv.onpointerup = cv.onpointercancel = e => { pts.delete(e.pointerId); pinch = 0; };
+cv.onpointermove = e => {
+  if (!pts.has(e.pointerId)) return;
+  const [x, y] = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+  dirty = true;
+  if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]); if (pinch) fov = Math.max(40, Math.min(fovMax(), fov*pinch/d)); pinch = d; return; }
+  const k = fov*Math.PI/180/cv.clientHeight;
+  yaw -= (e.clientX-x)*k; pitch = Math.max(-1.4, Math.min(1.4, pitch + (e.clientY-y)*k));
+};
+cv.onwheel = e => { e.preventDefault(); fov = Math.max(40, Math.min(fovMax(), fov + e.deltaY*.05)); dirty = true; };
+translate();
+
+/* loading screen, then a dimmed hint that the view can be swiped */
+let coaching = false, nudging = 0;
+function endCoach(){
+  cancelAnimationFrame(nudging);
+  if (!coaching) return; coaching = false;
+  const c = $('#coach'); c.classList.add('off'); setTimeout(() => c.hidden = true, 600);
+}
+function startCoach(){
+  coaching = true; $('#coach').hidden = false; translate();
+  if (pannable() && !calm) {
+    const t0 = performance.now(); let prev = 0;
+    const step = ms => { const k = (ms - t0)/3400; if (k >= 1 || !coaching) return; const d = Math.sin(k*Math.PI*2)*70; tx -= d - prev; prev = d; apply(); nudging = requestAnimationFrame(step); };
+    nudging = requestAnimationFrame(step);
+  }
+  setTimeout(endCoach, 6500);
+}
+addEventListener('pointerdown', () => endCoach());
+(() => {
+  let shownPct = 0, ready = false;
+  const t0 = performance.now(), arc = $('#arc');
+  const pics = [$('#img1'), atlas].map(i => i.complete && i.naturalWidth ? Promise.resolve() : new Promise(r => { i.addEventListener('load', r); i.addEventListener('error', r); }));
+  Promise.all(pics).then(() => ready = true);
+  setTimeout(() => ready = true, 12000);
+  const tick = () => {
+    const goal = ready ? 100 : Math.min(92, (performance.now() - t0)/22);
+    shownPct = Math.min(goal, shownPct + 2.2);
+    $('#pct').textContent = (shownPct|0) + '%'; arc.style.strokeDashoffset = 264*(1 - shownPct/100);
+    if (shownPct < 100) return requestAnimationFrame(tick);
+    $('#boot').classList.add('off'); setTimeout(() => $('#boot').remove(), 700); startCoach();
+  };
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
