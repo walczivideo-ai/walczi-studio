@@ -551,11 +551,11 @@ if (gl) {
   /* one layer of flakes: a grid on the sphere, at most one flake in a cell */
   float snow(float lon,float lat,float k,float speed){vec2 g=vec2(lon/6.2831853*k,lat/6.2831853*k+time*speed);
     g.x+=sin(time*.5+floor(g.y)*1.7)*.22;vec2 id=floor(g),f=fract(g)-.5;id.x=mod(id.x,k);
-    if(h(id+k)<.6)return 0.;vec2 o=vec2(h(id+1.3),h(id+2.1))-.5;return smoothstep(.085,.025,length(f-o*.6));}
+    if(h(id+k)<.48)return 0.;vec2 o=vec2(h(id+1.3),h(id+2.1))-.5;return smoothstep(.12,.035,length(f-o*.6));}
   /* steam: soft noise rising from an oval */
   float steam(vec2 uv,vec4 s){if(s.z<=0.)return 0.;float x=(fract(uv.x-s.x+.5)-.5)/s.z,y=(s.y-uv.y)/s.w;
     if(y<0.||y>1.||abs(x)>1.6)return 0.;x+=(n(vec2(y*3.-time*.5,time*.2))-.5)*.7*y;
-    float a=n(vec2(x*2.2+9.,y*3.5-time*.55))*.65+n(vec2(x*5.,y*8.-time*1.1))*.35;
+    float a=n(vec2(x*2.2+9.,y*3.5-time*.85))*.65+n(vec2(x*5.,y*8.-time*1.7))*.35;
     return smoothstep(.34,.82,a)*smoothstep(1.,.25,abs(x))*smoothstep(0.,.18,y)*smoothstep(1.,.35,y);}
   void main(){vec3 d=normalize(vec3(v.x*th*asp,v.y*th,1.));
   float c=cos(pitch),s=sin(pitch);d=vec3(d.x,d.y*c+d.z*s,-d.y*s+d.z*c);
@@ -565,19 +565,22 @@ if (gl) {
   if(live<.5){gl_FragColor=texture2D(t,uv);return;}
   vec3 k=texture2D(m,uv).rgb;float warm=0.;
   if(k.r>.01){vec3 a=texture2D(t,uv).rgb;warm=k.r*smoothstep(.15,.45,a.r-a.b)*smoothstep(.65,.9,a.r)*smoothstep(.25,.6,a.g);
-    q+=vec2(n(uv*vec2(700.,420.)+vec2(0.,time*2.1))-.5,n(uv*vec2(520.,330.)+vec2(7.,time*2.6))-.62)*vec2(.0012,.002)*warm;}
+    q+=vec2(n(uv*vec2(700.,420.)+vec2(0.,time*2.1))-.5,n(uv*vec2(520.,330.)+vec2(7.,time*2.6))-.62)*vec2(.0022,.0042)*warm;}
   if(k.b>.01)q+=vec2(sin(uv.y*1400.+time*3.7),sin(uv.x*1100.+time*3.1))*.0007*k.b;
   vec3 col=texture2D(t,q).rgb;
   if(k.r>.01){float f=n(vec2(time*3.5,uv.x*300.))*.6+n(vec2(time*7.,uv.y*260.))*.4-.5;
-    col*=1.+warm*f*.32;col+=k.r*vec3(.05,.022,.004)*(n(vec2(time*2.6,3.))-.5);}
+    col*=1.+warm*f*.62;col+=k.r*vec3(.17,.075,.012)*(n(vec2(time*3.2,3.))-.5);
+    vec3 a=texture2D(t,uv).rgb;float hearth=k.r*smoothstep(.2,.42,a.r-a.b);
+    vec2 g=uv*vec2(900.,420.)+vec2(0.,time*2.4);g.x+=sin(time*2.+floor(g.y)*2.3)*.35;vec2 id=floor(g),o=vec2(h(id+1.3),h(id+2.1))-.5;
+    float sp=h(id+5.)>.8?smoothstep(.2,.06,length(fract(g)-.5-o*.6))*(.6+.4*sin(time*9.+h(id)*6.)):0.;col=mix(col,vec3(1.,.78,.35),sp*hearth);}
   if(k.b>.01){float wet=k.b*smoothstep(0.,.06,col.g-col.r);vec2 g=uv*vec2(620.,330.),id=floor(g),f=fract(g)-.5;
-    float life=fract(time*(.5+h(id)*.8)+h(id+4.)),r=.1+.28*life;
-    float b=h(id+9.)>.45?smoothstep(r,r-.16,length(f))*(1.-life):0.;col=mix(col,vec3(.93,.99,1.),b*wet*.75);}
+    float life=fract(time*(.5+h(id)*.8)+h(id+4.)),r=(.08+.3*life)*(.5+h(id+7.));f-=(vec2(h(id+11.),h(id+13.))-.5)*.8;
+    float b=h(id+9.)>.55?smoothstep(r,r-.16,length(f))*(1.-life):0.;col=mix(col,vec3(.93,.99,1.),b*wet*.95);vec2 g2=uv*vec2(260.,150.)+vec2(sin(uv.y*300.+time)*.2,time*.7),j=floor(g2),o2=vec2(h(j+1.),h(j+2.))-.5;col=mix(col,vec3(.95,1.,1.),(h(j+3.)>.6?smoothstep(.24,.12,length(fract(g2)-.5-o2*.5)):0.)*wet*.6);}
   if(k.g>.01){float lum=dot(col,vec3(.3,.6,.1));
     float out_=k.g*smoothstep(-.035,.015,col.b-col.r)*smoothstep(.09,.2,lum);
-    if(out_>.01){float fl=snow(lon,lat,58.,.34)*.9+snow(lon,lat,96.,.42)*.75+snow(lon,lat,150.,.5)*.55;
-      col=mix(col,vec3(.93,.96,1.),clamp(fl,0.,1.)*out_*.75);}}
-  float sm=max(steam(uv,st0),steam(uv,st1));col=mix(col,vec3(.8,.85,.92),sm*.42);
+    if(out_>.01){float fl=snow(lon,lat,58.,.55)+snow(lon,lat,96.,.68)*.85+snow(lon,lat,150.,.8)*.65;
+      col=mix(col,vec3(.93,.96,1.),clamp(fl,0.,1.)*out_*.95);}}
+  float sm=max(steam(uv,st0),steam(uv,st1));col=mix(col,vec3(.86,.9,.96),sm*.68);
   gl_FragColor=vec4(col,1.);}`));
   gl.linkProgram(pr); gl.useProgram(pr);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
