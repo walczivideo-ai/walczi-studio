@@ -58,13 +58,15 @@ select option{background:#151b27}
 .price{font-size:20px;font-weight:800;margin:6px 0 2px}
 .cta{width:100%;background:#e87024;border-color:#e87024;font-weight:700;padding:11px;margin-top:8px}
 .cta[disabled]{background:#555c69;border-color:#555c69;cursor:default}
-#toggleBook{position:absolute;right:12px;top:12px}
-#close{position:absolute;right:130px;top:12px}
+#toggleBook{position:absolute;right:12px;top:12px;background:#e87024;border:1px solid #ffa25c;color:#fff;font-weight:800;font-size:15px;padding:11px 18px;box-shadow:0 6px 20px rgba(232,112,36,.55)}
+#toggleBook:hover{background:#ff8838}
+#close{position:absolute;right:158px;top:12px}
 @media(max-width:860px){
   #book{left:8px;right:8px;width:auto;top:auto;bottom:calc(var(--dock,120px) + 8px);max-height:48%}
   #tHead{padding:6px 10px}
   #tHead b{font-size:13px}
-  #close,#toggleBook{padding:7px 11px;font-size:13px}
+  #close{padding:7px 8px;font-size:12.5px}
+  #toggleBook{padding:9px 10px;font-size:13px}
   
 }
 #marks{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -90,7 +92,7 @@ select option{background:#151b27}
 .outlines{position:absolute;left:0;top:0;width:1600px;height:900px;overflow:visible;pointer-events:none}
 .house{fill:rgba(255,176,84,0);stroke:#ffd9a0;stroke-width:2.2;stroke-linejoin:round;opacity:0;transition:opacity .2s,fill .2s}
 .house.hot{opacity:1;fill:rgba(255,176,84,.14);filter:drop-shadow(0 0 5px #ff9a2e) drop-shadow(0 0 2px #ffb35c)}
-.road{position:absolute;pointer-events:none;white-space:nowrap;font-size:12.5px;font-weight:600;letter-spacing:1.6px;color:rgba(255,255,255,.88);text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.road{position:absolute;pointer-events:none;white-space:nowrap;font-size:13px;line-height:13px;font-weight:600;letter-spacing:2.4px;text-transform:uppercase;color:rgba(255,255,255,.74)}
 #view.over-house{cursor:pointer}
 /* place labels */
 .place{display:flex;align-items:center;gap:7px;padding:4px 12px 4px 4px;background:rgba(12,17,28,.86);color:#fff;font-weight:650;font-size:13px;border:1px solid rgba(255,255,255,.22);box-shadow:0 4px 14px rgba(0,0,0,.45);letter-spacing:.2px;overflow:visible}
@@ -334,9 +336,9 @@ const OUTLINE = {1:'816.0,262.0 831.7,259.3 832.0,253.3 826.7,252.3 841.7,235.3 
 const NS = 'http://www.w3.org/2000/svg', outlines = document.createElementNS(NS, 'svg');
 outlines.setAttribute('class', 'outlines'); outlines.setAttribute('viewBox', '0 0 1600 900'); $('#pins').appendChild(outlines);
 /* sample street names, to be swapped for the real ones */
-for (const [name, x, y, turn] of [['ul. Stokowa', 1240, 336, 21.5], ['ul. Narciarska', 1200, 695, -26.6]]) {
+for (const [name, x, y, flat] of [['ul. Stokowa', 1225, 332, '.94,.342,-.5,.66'], ['ul. Narciarska', 1150, 728, '.909,-.416,.56,.62']]) {
   const e = document.createElement('div'); e.className = 'road'; e.textContent = name;
-  e.style.cssText = `left:${x}px;top:${y}px;transform:translate(-50%,-50%) rotate(${turn}deg)`; $('#pins').appendChild(e);
+  e.style.cssText = `left:${x}px;top:${y}px;transform:translate(-50%,-50%) matrix(${flat},0,0)`; $('#pins').appendChild(e);
 }
 for (const [n, c] of Object.entries(CAB)) {
   const [hx, hy, hw, hh] = HOUSE[n];
@@ -492,16 +494,16 @@ function puffs(list, time, n, rise, size, rgb, alpha){
   });
 }
 const sn = $('#snow'), sg = sn.getContext('2d');
-const flakes = Array.from({length: Math.min(innerWidth, 1400) < 700 ? 46 : 110}, (_, i) => ({side: i % 2, u: Math.random()**1.7, y: Math.random(), r: rnd(1, 2.8), v: rnd(.035, .09), p: rnd(0, 6.28)}));
+const flakes = Array.from({length: Math.min(innerWidth, 1400) < 700 ? 90 : 210}, (_, i) => ({side: i % 2, u: Math.random()**1.5, y: Math.random(), r: rnd(1.1, 3.4), v: rnd(.035, .09), p: rnd(0, 6.28)}));
 function edgeSnow(dt){
   if (sn.width !== innerWidth || sn.height !== innerHeight) { sn.width = innerWidth; sn.height = innerHeight; }
   sg.clearRect(0, 0, sn.width, sn.height);
   if (calm) return;
-  const band = Math.max(56, sn.width*.16);
+  const band = Math.max(80, sn.width*.21);
   for (const f of flakes) {
-    f.y += f.v*dt; f.p += dt; if (f.y > 1.02) { f.y = -.02; f.u = Math.random()**1.7; }
+    f.y += f.v*dt; f.p += dt; if (f.y > 1.02) { f.y = -.02; f.u = Math.random()**1.5; }
     const d = f.u*band + Math.sin(f.p)*6, x = f.side ? sn.width - d : d;
-    sg.fillStyle = `rgba(255,255,255,${.85*(1 - f.u*.85)})`; sg.beginPath(); sg.arc(x, f.y*sn.height, f.r, 0, 6.3); sg.fill();
+    sg.fillStyle = `rgba(255,255,255,${.97*(1 - f.u*.75)})`; sg.beginPath(); sg.arc(x, f.y*sn.height, f.r, 0, 6.3); sg.fill();
   }
 }
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -743,7 +745,7 @@ $('#tHead').onclick = () => pick($('#pick').hidden);
 /* the buttons around the top right corner follow each other, whatever the language */
 function arrange(){
   const tour = $('#tour'), mini = $('#mini'), top = mini.offsetTop + mini.offsetHeight + 8;
-  $('#close').style.right = ($('#toggleBook').offsetWidth + 18) + 'px';
+  $('#close').style.right = ($('#toggleBook').offsetWidth + (innerWidth <= 860 ? 16 : 18)) + 'px';
   $('#share').style.top = top + 'px'; $('#toast').style.top = (top + 4) + 'px'; $('#shareLink').style.top = (top + 50) + 'px';
   dirty = true;
 }
