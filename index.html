@@ -26,6 +26,7 @@ h1,h2,h3.big,.brand{font-family:Fraunces,Georgia,serif;font-weight:500}
 .top{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
 .brand{font-size:23px;color:var(--ivory);text-decoration:none}.brand b{color:var(--amber);font-weight:500}
 .lang{position:relative;z-index:6;font-weight:800;font-size:13px}.lang button{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--ivory);font:inherit;cursor:pointer}.lang svg{display:block;border-radius:2px}.lang .cur{border:1px solid #ffffff4d;background:var(--panel)}.lang .list{position:absolute;right:0;top:44px;min-width:100%;padding:4px;border:1px solid #ffffff33;border-radius:12px;background:var(--panel)}.lang .list button[aria-pressed=true],.lang .list[hidden]{display:none}.lang .list button{width:100%}.lang .list button:hover{background:#ffffff1a}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.tabs a{display:flex;align-items:center;justify-content:center;min-height:42px;border-radius:11px;border:1px solid var(--line);background:var(--panel);color:var(--ivory);font-weight:800;font-size:14px;text-decoration:none;white-space:nowrap}.tabs a:hover{border-color:var(--amber);color:var(--amber)}
 .hero{display:grid;gap:22px;padding:18px 0 8px}
 h1{font-size:clamp(38px,9vw,64px);line-height:1.06;text-wrap:balance}
 .lead{margin-top:14px;font-size:clamp(17px,2.2vw,19px);color:#dbd7cf;max-width:34em}
@@ -72,6 +73,7 @@ footer{text-align:center;color:#8d8a83;font-size:13px;padding:40px 0 30px}
 @media(max-width:519px){.btns .btn{width:100%}}
 @media(min-width:640px){.grid{grid-template-columns:repeat(2,1fr)}.who{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:900px){
+.tabs{display:flex;justify-content:center;margin-top:-56px;margin-bottom:12px;width:max-content;margin-left:auto;margin-right:auto;position:relative;z-index:1}.tabs a{padding:0 22px}
 .wrap{padding:0 28px}
 .hero{grid-template-columns:5fr 6fr;align-items:center;gap:44px;padding:36px 0 10px}
 h1{font-size:clamp(44px,4.6vw,60px)}
@@ -86,6 +88,7 @@ ol{grid-template-columns:repeat(4,1fr);gap:18px}ol li{padding:54px 0 0}
 </style></head><body><div class="wrap">
 <div class="top"><a class="brand" href="#">Walczi <b>Studio</b></a><div class="lang"><button type="button" class="cur" aria-haspopup="true"></button><div class="list" hidden></div></div></div>
 
+<nav class="tabs"><a data-proj="dom" data-t="house"></a><a data-proj="hotel" data-t="hotel"></a><a data-proj="resort" data-t="resort"></a><a data-proj="biuro" data-t="office"></a></nav>
 <header class="hero">
 <div><h1 data-t="h1"></h1><p class="lead" data-t="lead"></p><span class="fast" data-t="fast"></span>
 <div class="btns" id="heroBtns"><a class="btn a wa" target="_blank" rel="noopener" data-t="wa"></a><button type="button" class="btn b open-form" data-t="form"></button></div></div>
