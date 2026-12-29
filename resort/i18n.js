@@ -93,6 +93,13 @@ const D = {
 'nocleg':['stay','Übernachtung','ubytování','ubytovanie'],
 'dodatki':['extras','Extras','doplňky','doplnky'],
 'Pieszo':['On foot','Zu Fuß','Pěšky','Pešo'],
+'Lekcja dziecka w grupie, 2 h':["Kids' group lesson, 2 h",'Kindergruppenkurs, 2 Std.','Dětská skupinová lekce, 2 h','Detská skupinová lekcia, 2 h'],
+'Lekcja indywidualna, 1 h':['Private lesson, 1 h','Einzelstunde, 1 Std.','Individuální lekce, 1 h','Individuálna lekcia, 1 h'],
+'Lodowisko i łyżwy, 1 h':['Ice rink and skates, 1 h','Eislauf mit Schlittschuhen, 1 Std.','Kluziště a brusle, 1 h','Klzisko a korčule, 1 h'],
+'Parking przy domku':['Parking by the chalet','Parkplatz an der Hütte','Parkování u chaty','Parkovanie pri chate'],
+'w cenie':['included','inklusive','v ceně','v cene'],
+'Dodaj do pobytu':['Add to your stay','Zum Aufenthalt hinzufügen','Přidat k pobytu','Pridať k pobytu'],
+'✓ Dodane do pobytu':['✓ Added to your stay','✓ Hinzugefügt','✓ Přidáno k pobytu','✓ Pridané k pobytu'],
 'Język':['Language','Sprache','Jazyk','Jazyk']
 };
 const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };

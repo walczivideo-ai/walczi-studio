@@ -87,8 +87,10 @@ select option{background:#151b27}
 #load b,#load span{position:relative;text-shadow:0 1px 6px #000}
 #load b{font-size:22px}
 @media(max-width:860px){#mini{width:150px;top:58px;right:8px}}
-.house{position:absolute;border:3px solid transparent;border-radius:16px;pointer-events:none;transition:box-shadow .2s,border-color .2s}
-.house.hot{background:rgba(255,160,60,.12);border-color:#ffb35c;box-shadow:0 0 24px 6px rgba(255,150,40,.75)}
+.outlines{position:absolute;left:0;top:0;width:1600px;height:900px;overflow:visible;pointer-events:none}
+.house{fill:rgba(255,176,84,0);stroke:#ffd9a0;stroke-width:2.2;stroke-linejoin:round;opacity:0;transition:opacity .2s,fill .2s}
+.house.hot{opacity:1;fill:rgba(255,176,84,.14);filter:drop-shadow(0 0 5px #ff9a2e) drop-shadow(0 0 2px #ffb35c)}
+.road{position:absolute;pointer-events:none;white-space:nowrap;font-size:12.5px;font-weight:600;letter-spacing:1.6px;color:rgba(255,255,255,.88);text-shadow:0 1px 2px rgba(0,0,0,.8)}
 #view.over-house{cursor:pointer}
 /* place labels */
 .place{display:flex;align-items:center;gap:7px;padding:4px 12px 4px 4px;background:rgba(12,17,28,.86);color:#fff;font-weight:650;font-size:13px;border:1px solid rgba(255,255,255,.22);box-shadow:0 4px 14px rgba(0,0,0,.45);letter-spacing:.2px;overflow:visible}
@@ -209,6 +211,17 @@ button:has(>svg.ic){display:inline-flex;align-items:center;justify-content:cente
 .pay{position:sticky;bottom:-14px;margin:0 -14px -14px;padding:6px 14px 12px;background:#121824;border-top:1px solid rgba(255,255,255,.12)}
 .pay .price{margin-top:0}
 @media(max-width:860px){#book{max-height:58%}}
+@media(min-width:601px){
+  #info{left:50%;top:50%;bottom:auto;width:380px;max-height:calc(100% - 40px);opacity:0;transform:translate(-50%,-46%);transition:opacity .25s,transform .25s,visibility .25s;box-shadow:0 0 0 100vmax rgba(5,9,18,.42),0 24px 60px rgba(0,0,0,.5)}
+  #info.on{opacity:1;transform:translate(-50%,-50%)}
+}
+#infoAdd{width:100%;margin-top:12px;font-weight:700;background:#e87024;border-color:#e87024}
+#infoAdd[aria-pressed=true]{background:rgba(83,209,138,.16);border-color:#53d18a;color:#bff0d2}
+.extras .qty{display:flex;align-items:center;gap:9px;padding:5px 0;font-size:13px;border-bottom:1px solid rgba(255,255,255,.09)}
+.extras .qty button{width:28px;height:28px;padding:0;flex:none;font-weight:800;line-height:1}
+.extras .qty b{min-width:16px;text-align:center}
+.extras .free{display:flex;justify-content:space-between;gap:9px;padding:7px 0 2px;font-size:13px}
+.extras .free em{color:#7fe0a8;opacity:1}
 @media(prefers-reduced-motion:reduce){.tap svg,#coach svg{animation:none}}
 </style>
 </head>
@@ -265,7 +278,8 @@ const CAB = {1:{p:1,d:85,free:1},2:{p:1,d:105,free:0},3:{p:0,d:130,free:1},4:{p:
 const PRICE = p => p ? 1290 : 790;
 /* minutes on foot: restaurant, rental, ice rink; the slope comes from CAB.d, the guest parking is beside each cabin */
 const NEAR = {1:[3,3,3], 2:[2,3,3], 3:[2,2,2], 4:[2,2,2], 5:[2,2,2], 6:[2,3,1]};
-const EXTRAS = [['breakfast','Śniadanie do domku',45],['pass','Skipass',150],['gear','Narty lub snowboard',80]];
+const EXTRAS = [['breakfast','Śniadanie do domku',45],['pass','Skipass',150],['gear','Narty lub snowboard',80]];   // per person per day
+const COUNTED = [['group','Lekcja dziecka w grupie, 2 h',120],['solo','Lekcja indywidualna, 1 h',150],['skate','Lodowisko i łyżwy, 1 h',35]];   // per piece
 
 /* ---------- full screen view: drag and zoom ---------- */
 const view = $('#view'), world = $('#world');
@@ -316,11 +330,18 @@ function showTip(n, el){
   tip.style.top = (above > 8 ? above : r.bottom + 10) + 'px';
 }
 const houses = {};
+const OUTLINE = {1:'816.0,262.0 831.7,259.3 832.0,253.3 826.7,252.3 841.7,235.3 911.0,221.0 925.0,250.3 920.0,252.7 920.0,263.7 856.0,279.3 850.7,283.7 840.7,283.7 816.0,270.3', 2:'877.3,290.0 894.3,285.0 894.7,280.7 890.3,279.3 905.7,261.3 977.7,245.3 991.3,277.0 986.0,279.3 986.0,292.0 920.7,307.7 906.7,313.0 877.3,298.0', 3:'978.3,315.3 992.3,311.7 992.3,305.3 987.0,304.7 1006.7,285.7 1052.0,274.3 1068.0,307.3 1062.7,309.7 1062.7,324.7 1023.3,334.3 1009.0,338.7 978.3,323.7', 4:'1058.3,350.7 1073.7,346.3 1073.7,340.0 1067.7,339.0 1090.0,319.3 1136.7,306.7 1153.0,341.7 1146.3,344.3 1146.3,358.7 1101.7,366.3 1084.7,371.0 1058.3,359.7', 5:'1148.3,389.3 1164.0,384.7 1164.0,377.7 1158.0,376.0 1184.3,358.0 1231.3,342.3 1249.7,380.7 1242.3,383.3 1242.3,399.0 1201.7,411.7 1187.0,417.0 1148.3,398.0', 6:'1249.3,433.0 1267.0,428.7 1266.7,422.7 1259.3,419.7 1287.7,400.7 1336.7,383.3 1357.7,422.3 1350.7,425.3 1350.7,442.3 1308.0,459.3 1294.0,464.7 1249.3,443.0'};
+const NS = 'http://www.w3.org/2000/svg', outlines = document.createElementNS(NS, 'svg');
+outlines.setAttribute('class', 'outlines'); outlines.setAttribute('viewBox', '0 0 1600 900'); $('#pins').appendChild(outlines);
+/* sample street names, to be swapped for the real ones */
+for (const [name, x, y, turn] of [['ul. Stokowa', 1240, 336, 21.5], ['ul. Narciarska', 1200, 695, -26.6]]) {
+  const e = document.createElement('div'); e.className = 'road'; e.textContent = name;
+  e.style.cssText = `left:${x}px;top:${y}px;transform:translate(-50%,-50%) rotate(${turn}deg)`; $('#pins').appendChild(e);
+}
 for (const [n, c] of Object.entries(CAB)) {
   const [hx, hy, hw, hh] = HOUSE[n];
-  const house = document.createElement('div'); house.className = 'house';
-  house.style.cssText = `left:${hx}px;top:${hy}px;width:${hw}px;height:${hh}px`;
-  $('#pins').appendChild(house); houses[n] = house;
+  const house = document.createElementNS(NS, 'polygon'); house.setAttribute('class', 'house'); house.setAttribute('points', OUTLINE[n]);
+  outlines.appendChild(house); houses[n] = house;
   const b = pin([(hx + hw*.5)/W, (hy + hh*.3)/H], 'cab' + (c.free ? '' : ' taken'), `<span>${n}</span>`, () => openTour(+n));
   marks.push(b);
 }
@@ -374,6 +395,12 @@ function renderInfo(){
     d.sections.map((x, n) => `<h3>${x.head[i]}</h3>${d.menu && n === 1 ? `<p class="menu">${T.menuNote[i]}</p>` : ''}<dl>${x.rows.map(([k, v]) => `<div><dt>${k[i]}</dt><dd>${val(v)}</dd></div>`).join('')}</dl>`).join('')
   }<p>${T.note[i]}</p></div>`;
   $('#infoClose').onclick = closeInfo;
+  const add = {restauracja:'breakfast', wypozyczalnia:'gear', wyciag:'pass', szkolka:'group', lodowisko:'skate'}[info];
+  if (!add) return;
+  const button = document.createElement('button'); button.id = 'infoAdd';
+  const label = () => { const on = !!stay.extras[add]; button.textContent = t(on ? '✓ Dodane do pobytu' : 'Dodaj do pobytu'); button.setAttribute('aria-pressed', on); };
+  button.onclick = () => { stay.extras[add] = stay.extras[add] ? 0 : add === 'group' ? 1 : add === 'skate' ? stay.guests : true; label(); };
+  label(); $('#infoBody').insertBefore(button, $('#infoBody').querySelector('p:not(.menu)'));
 }
 function openInfo(k){
   endCoach(); setHover(0); info = k; renderInfo(); $('#info').classList.add('on');
@@ -724,13 +751,13 @@ function booking(){
   <button class="link" id="calBtn">${t(calOpen ? 'Ukryj kalendarz' : 'Pokaż wolne terminy')}</button>
   <div class="cal" ${calOpen ? '' : 'hidden'}>${calendar()}</div>
   <label>${t('Goście')}<select id="guests">${Array.from({length: max}, (_, i) => `<option ${i+1 === Math.min(stay.guests, max) ? 'selected' : ''}>${i+1}</option>`).join('')}</select></label>
-  <div class="extras"><h3>${t('Dodatki')}</h3>${EXTRAS.map(([k, name, price]) => `<label><input type="checkbox" data-x="${k}" ${stay.extras[k] ? 'checked' : ''}><span>${t(name)}</span><em>${price} ${cur()} / ${t('os. / dzień')}</em></label>`).join('')}</div>
+  <div class="extras"><h3>${t('Dodatki')}</h3>${EXTRAS.map(([k, name, price]) => `<label><input type="checkbox" data-x="${k}" ${stay.extras[k] ? 'checked' : ''}><span>${t(name)}</span><em>${price} ${cur()} / ${t('os. / dzień')}</em></label>`).join('')}${COUNTED.map(([k, name, price]) => `<div class="qty"><span>${t(name)}<br><em>${price} ${cur()}</em></span><button data-q="${k}" data-d="-1" aria-label="−">−</button><b>${stay.extras[k] || 0}</b><button data-q="${k}" data-d="1" aria-label="+">+</button></div>`).join('')}<div class="free"><span>${t('Parking przy domku')}</span><em>${t('w cenie')}</em></div></div>
   <div class="sub">${PRICE(c.p)} ${t('zł za noc')} · ${t('ceny przykładowe')}</div>
   <div class="pay"><div class="price" id="sum"></div><div class="sub" id="parts"></div><button class="cta" id="bookBtn"></button></div>`;
   const sum = () => {
     const n = Math.round((new Date(stay.to) - new Date(stay.from))/864e5), ok = n > 0 && isFree(cab);
     const word = {pl: n === 1 ? 'noc' : n%10 > 1 && n%10 < 5 && (n%100 < 12 || n%100 > 14) ? 'noce' : 'nocy', en: n === 1 ? 'night' : 'nights', de: n === 1 ? 'Nacht' : 'Nächte', cs: n === 1 ? 'noc' : n < 5 ? 'noci' : 'nocí', sk: n === 1 ? 'noc' : n < 5 ? 'noci' : 'nocí'}[I18N.lang];
-    const house = n*PRICE(c.p), people = Math.min(stay.guests, max), add = EXTRAS.reduce((a, [k, , price]) => a + (stay.extras[k] ? price*people*n : 0), 0);
+    const house = n*PRICE(c.p), people = Math.min(stay.guests, max), add = EXTRAS.reduce((a, [k, , price]) => a + (stay.extras[k] ? price*people*n : 0), 0) + COUNTED.reduce((a, [k, , price]) => a + price*(stay.extras[k] || 0), 0);
     const money = v => `${v.toLocaleString('pl-PL')} ${cur()}`;
     $('#sum').textContent = n > 0 ? `${money(house + add)} · ${n} ${word}` : t('Wybierz daty');
     $('#parts').textContent = n > 0 && add ? `${t('nocleg')} ${money(house)} + ${t('dodatki')} ${money(add)}` : '';
@@ -740,6 +767,7 @@ function booking(){
   for (const id of ['from','to']) $('#'+id).onchange = e => { if (e.target.value) stay[id] = e.target.value; picking = false; booking(); };
   $('#guests').onchange = e => { stay.guests = +e.target.value; sum(); };
   for (const x of $('#book').querySelectorAll('[data-x]')) x.onchange = () => { stay.extras[x.dataset.x] = x.checked; sum(); };
+  for (const q of $('#book').querySelectorAll('[data-q]')) q.onclick = () => { const k = q.dataset.q; stay.extras[k] = Math.max(0, Math.min(20, (stay.extras[k] || 0) + +q.dataset.d)); booking(); };
   $('#calBtn').onclick = () => { calOpen = !calOpen; booking(); };
   for (const b of $('#book').querySelectorAll('.cal button')) b.onclick = () => pickDay(b.dataset.d);
   sum();
