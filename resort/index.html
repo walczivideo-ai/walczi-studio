@@ -806,16 +806,18 @@ function openTour(n){
 $('#toggleBook').onclick = () => { const b = $('#book'); b.style.display = b.style.display === 'none' ? '' : 'none'; };
 $('#close').onclick = () => { running = false; $('#tour').classList.remove('on');};
 addEventListener('keydown', e => { if (e.key === 'Escape') { $('#close').click(); $('#mapClose').click(); } });
+function mkSwipe(turn){let v=0,raf=0,t=0,d=0;return{down(){cancelAnimationFrame(raf);v=0;d=0;t=performance.now()},move(e,dx,w,z){if(e.pointerType!=="touch")return null;const n=performance.now(),dt=Math.max(8,n-t);t=n;d+=Math.abs(dx);if(d<=6)return 0;const a=dx*Math.PI/w*z;v=.5*v+.5*Math.max(-.009,Math.min(.009,a/dt));return a},up(){if(d<=12||performance.now()-t>80||Math.abs(v)<.001)return;let p=performance.now();const s=n=>{const q=Math.max(0,Math.min(40,n-p));p=n;turn(v*q);v*=Math.exp(-q/180);if(Math.abs(v)>2e-4)raf=requestAnimationFrame(s)};raf=requestAnimationFrame(s)},stop(){cancelAnimationFrame(raf);v=0;d=0}}}
+const sw = mkSwipe(r => { yaw -= r; dirty = true; });
 const pts = new Map(); let pinch = 0;
-cv.onpointerdown = e => { pick(false); cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); };
-cv.onpointerup = cv.onpointercancel = e => { pts.delete(e.pointerId); pinch = 0; };
+cv.onpointerdown = e => { sw.down(); pick(false); cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); };
+cv.onpointerup = cv.onpointercancel = e => { pts.delete(e.pointerId); pinch = 0; if (e.type === 'pointerup' && !pts.size) sw.up(); else sw.stop(); };
 cv.onpointermove = e => {
   if (!pts.has(e.pointerId)) return;
   const [x, y] = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
   dirty = true;
-  if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]); if (pinch) fov = Math.max(40, Math.min(fovMax(), fov*pinch/d)); pinch = d; return; }
+  if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]); if (pinch) fov = Math.max(40, Math.min(fovMax(), fov*pinch/d)); pinch = d; sw.stop(); return; }
   const k = fov*Math.PI/180/cv.clientHeight;
-  yaw -= (e.clientX-x)*k; pitch = Math.max(-1.4, Math.min(1.4, pitch + (e.clientY-y)*k));
+  yaw -= sw.move(e, e.clientX-x, cv.clientWidth, fov/fovMax()) ?? (e.clientX-x)*k; pitch = Math.max(-1.4, Math.min(1.4, pitch + (e.clientY-y)*k));
 };
 cv.onwheel = e => { e.preventDefault(); fov = Math.max(40, Math.min(fovMax(), fov + e.deltaY*.05)); dirty = true; };
 translate();
