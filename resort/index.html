@@ -71,27 +71,22 @@ select option{background:#151b27}
 #marks button{position:absolute;left:0;top:0;pointer-events:auto;transform:translate(-50%,-50%);background:rgba(14,19,29,.72);backdrop-filter:blur(8px);font-weight:700;font-size:12.5px;padding:7px 13px;white-space:nowrap}
 #marks button::before{content:'';display:inline-block;width:6px;height:6px;margin:0 8px 1px 0;border:solid #f0b45c;border-width:2px 0 0 2px;transform:translateY(2px) rotate(45deg)}
 #mini{position:absolute;right:12px;top:62px;width:250px;padding:5px;z-index:3}
-#mini.big{width:min(640px,calc(100% - 24px))}
 .plan{position:relative;aspect-ratio:21/10}
 .plan img{width:100%;height:100%;display:block;border-radius:9px}
 .plan i{position:absolute;width:11px;height:11px;margin:-6px;border-radius:50%;background:#e87024;border:2px solid #fff;z-index:2;pointer-events:none}
 .plan b{position:absolute;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:22px solid rgba(232,112,36,.65);margin:0 -9px;transform-origin:50% 0;pointer-events:none;z-index:2}
 .plan button{position:absolute;transform:translate(-50%,-50%);padding:3px 8px;font-size:11px;font-weight:700;background:rgba(14,19,29,.8);white-space:nowrap}
 .plan button.on{background:#e87024}
-#mini:not(.big) .plan button{width:12px;height:12px;padding:0;font-size:0;border:2px solid #fff;background:rgba(14,19,29,.8)}
-#mini:not(.big) .plan button.on{opacity:0}
-#mini.big .plan b,#mini.big .plan i{display:none}
-#mini small{display:block;text-align:center;font-size:11px;opacity:.8}
+#mini .plan button{width:12px;height:12px;padding:0;font-size:0;border:2px solid #fff;background:rgba(14,19,29,.8)}
+#mini .plan button.on{opacity:0}
+#mini .plan{cursor:pointer}
 #floors{display:flex;gap:4px;justify-content:center;padding:4px 0 2px}
-#floors button,#homeFloors button{padding:3px 10px;font-size:11px}
-#home{position:absolute;inset:0;z-index:2;background:#0e131e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:70px 14px var(--dock,130px)}
-#home .plan{width:min(1100px,100%,calc((100vh - 250px)*2.1))}
-#home .plan button{font-size:13px;padding:7px 12px}
+#floors button{padding:3px 10px;font-size:11px}
 #load{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden}
 #load .bg{position:absolute;inset:-30px;background:center/cover;filter:blur(16px) brightness(.6)}
 #load b,#load span{position:relative;text-shadow:0 1px 6px #000}
 #load b{font-size:22px}
-@media(max-width:860px){#mini{width:150px;top:58px;right:8px}#mini.big{width:calc(100% - 16px)}#home .plan button{font-size:10.5px;padding:4px 7px}}
+@media(max-width:860px){#mini{width:150px;top:58px;right:8px}}
 .house{position:absolute;border:3px solid transparent;border-radius:16px;pointer-events:none;transition:box-shadow .2s,border-color .2s}
 .house.hot{background:rgba(255,160,60,.12);border-color:#ffb35c;box-shadow:0 0 24px 6px rgba(255,150,40,.75)}
 #view.over-house{cursor:pointer}
@@ -203,7 +198,6 @@ button:has(>svg.ic){display:inline-flex;align-items:center;justify-content:cente
 #share{position:absolute;right:12px;z-index:3;width:42px;height:42px;padding:0;background:rgba(14,19,29,.72)}
 #shareLink{position:absolute;right:12px;left:12px;margin-left:auto;width:auto;max-width:360px;z-index:5;background:#0e131d;font-size:12px}
 #toast{position:absolute;right:62px;z-index:5;padding:8px 12px;font-size:12px;font-weight:700;background:#0e131d;white-space:nowrap}
-#mini.big{z-index:4}
 @media(max-width:380px){#tHead{left:8px;padding:6px 8px}#tHead .sub{font-size:9.5px}#close,#toggleBook{padding:7px 9px;font-size:12px}#toggleBook{right:8px}#mini{top:62px}}
 @media(max-height:500px){#near{gap:4px;width:62px}#near small{display:none}#near .item{flex-direction:row;gap:4px}#near svg{width:14px;height:14px}}
 .extras{margin:10px 0 4px}
@@ -244,9 +238,8 @@ button:has(>svg.ic){display:inline-flex;align-items:center;justify-content:cente
 <div class="over" id="tour">
   <canvas id="gl"></canvas>
   <div id="marks"></div>
-  <div id="home" hidden><b id="homeT">Kliknij pomieszczenie, żeby wejść do środka</b><div id="homeFloors"></div><div class="plan" id="big"></div></div>
   <div id="load"><div class="bg"></div><b></b><span></span></div>
-  <div id="mini" class="glass"><div class="plan" id="small"></div><div id="floors"></div><small>Dotknij, aby powiększyć</small></div>
+  <div id="mini" class="glass"><div class="plan" id="small"></div><div id="floors"></div></div>
   <button id="tHead" class="glass" aria-expanded="false"><b id="tName"></b><span class="sub">Wizualizacja</span></button>
   <div id="pick" class="glass" hidden><div id="switch"></div></div>
   <button id="near"></button>
@@ -519,7 +512,7 @@ $('#mapClose').onclick = () => $('#map').classList.remove('on');
 
 /* ---------- 360 viewer, same behaviour as the house walkthrough: floor plan, minimap, doorway arrows ---------- */
 const cv = $('#gl'), gl = cv.getContext('webgl');
-let yaw = 0, pitch = -.08, fov = 80, tex = null, running = false, token = 0, cab = 0, room = 'salon', shown = '', U, dirty = true, home = false, floor = 0;
+let yaw = 0, pitch = -.08, fov = 80, tex = null, running = false, token = 0, cab = 0, room = 'salon', shown = '', U, dirty = true, floor = 0;
 function sh(t, src){ const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; }
 if (gl) {
   const pr = gl.createProgram();
@@ -597,16 +590,20 @@ function plan(el, floorsEl, lvl, mini){
     let [x, y] = onPlan(id === 'bilard' ? [-.9, 9.3] : spots[id].p, p);
     if (!mini) x = Math.max(12, x);
     const b = document.createElement('button'); b.textContent = b.title = nm(id); b.style.left = x+'%'; b.style.top = y+'%'; b.dataset.r = id;
-    if (id === room && !home) b.className = 'on';
-    b.onclick = e => { if (mini && !$('#mini').classList.contains('big')) return; e.stopPropagation(); $('#mini').classList.remove('big'); room = id; home = false; aim(FILE(id, p)); show(); };
+    if (id === room) b.className = 'on';
+    b.onclick = e => { e.stopPropagation(); room = id; aim(FILE(id, p)); show(); };
     el.appendChild(b);
   }
   if (mini && spots[room].f === lvl) { const [x, y] = onPlan(spots[room].p, p); for (const t of ['b','i']) { const m = document.createElement(t); m.style.left = x+'%'; m.style.top = y+'%'; el.appendChild(m); } }
   floorsEl.innerHTML = '';
   ['Parter','Piętro'].forEach((name, i) => { const b = document.createElement('button'); b.textContent = t(name); if (i === lvl) b.className = 'on'; b.onclick = e => { e.stopPropagation(); floor = i; plans(); dirty = true; }; floorsEl.appendChild(b); });
 }
-function plans(){ if (home) plan($('#big'), $('#homeFloors'), floor, false); plan($('#small'), $('#floors'), floor, true); }
-$('#mini').onclick = () => { $('#mini').classList.toggle('big'); $('#mini small').textContent = t($('#mini').classList.contains('big') ? 'Kliknij pomieszczenie' : 'Dotknij, aby powiększyć'); };
+function plans(){ plan($('#small'), $('#floors'), floor, true); }
+$('#small').onclick = e => {
+  const far = b => { const r = b.getBoundingClientRect(); return Math.hypot(e.clientX - r.x - r.width/2, e.clientY - r.y - r.height/2); };
+  const near = [...$('#small').querySelectorAll('button')].sort((a, b) => far(a) - far(b))[0];
+  if (near) near.click();
+};
 const got = {};
 function fetchPano(name, onp){
   if (got[name]) return got[name];
@@ -658,10 +655,10 @@ function pick(open){ $('#pick').hidden = !open; $('#tHead').setAttribute('aria-e
 $('#tHead').onclick = () => pick($('#pick').hidden);
 /* the buttons around the top right corner follow each other, whatever the language */
 function arrange(){
-  const tour = $('#tour'), mini = $('#mini'), top = mini.hidden ? 64 : mini.offsetTop + mini.offsetHeight + 8;
+  const tour = $('#tour'), mini = $('#mini'), top = mini.offsetTop + mini.offsetHeight + 8;
   $('#close').style.right = ($('#toggleBook').offsetWidth + 18) + 'px';
   $('#share').style.top = top + 'px'; $('#toast').style.top = (top + 4) + 'px'; $('#shareLink').style.top = (top + 50) + 'px';
-  $('#near').hidden = home; dirty = true;
+  dirty = true;
 }
 const watch = new ResizeObserver(arrange);
 for (const id of ['mini','toggleBook','tour']) watch.observe($('#'+id));
@@ -679,10 +676,10 @@ function show(){
     b.onclick = () => { cab = +n; show(); };
     $('#switch').appendChild(b);
   }
-  chips([['rzut', t('Rzut domku')], ...ROOMS(c.p).map(r => [r, nm(r)])], home ? 'rzut' : room, id => { home = id === 'rzut'; if (!home) { room = id; aim(FILE(id, c.p)); } show(); });
+  chips(ROOMS(c.p).map(r => [r, nm(r)]), room, id => { room = id; aim(FILE(id, c.p)); show(); });
   $('#tName').textContent = `${t('Domek')} ${cab}`;
   booking(); buildMarks(); near(); shareText(); pick(false);
-  floor = SPOT(c.p)[room].f; $('#home').hidden = !home; $('#mini').hidden = home; plans(); arrange();
+  floor = SPOT(c.p)[room].f; plans(); arrange();
   const f = FILE(room, c.p); $('#tHead .sub').textContent = `${t(c.p ? 'Premium' : 'Standard')} · ${t('Wizualizacja')}`;
   if (f !== shown) { shown = f; load(f); }
 dirty = true;
@@ -784,11 +781,11 @@ function translate(){
   $('#coach b').textContent = t(pannable() ? (touch ? 'Przesuń w lewo i w prawo, aby zobaczyć resort' : 'Przeciągnij myszką, aby zobaczyć resort') : 'Kliknij w domek, do którego chcesz wejść');
   if ($('#boot')) $('#boot p').textContent = t('Wczytywanie widoku');
   for (const [id, s] of [['eve','Wieczór'],['day','Dzień'],['mapBtn','Mapka']]) $('#'+id+' span').textContent = t(s);
-  for (const [id, s] of [['homeT','Kliknij pomieszczenie, żeby wejść do środka'],['close','← Resort'],['toggleBook','Rezerwacja']]) $('#'+id).textContent = t(s);
+  for (const [id, s] of [['close','← Resort'],['toggleBook','Rezerwacja']]) $('#'+id).textContent = t(s);
   $('#mapClose').innerHTML = `${t('Zamknij ✕').replace(' ✕', '')} <svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
   foldText();
   if (info) renderInfo();
-  $('#mapBox img').alt = t('Mapka resortu z odległościami'); $('#mini small').textContent = t('Dotknij, aby powiększyć');
+  $('#mapBox img').alt = t('Mapka resortu z odległościami');
   $('#langBtn').innerHTML = FLAGS[I18N.lang]; $('#tourLang').innerHTML = FLAGS[I18N.lang];
   for (const [el, k, name] of places) el.innerHTML = `<svg viewBox="0 0 24 24">${ICON[k]}</svg>${t(name)}<em>›</em>`;
   marks.forEach((b, i) => b.setAttribute('aria-label', `${t('Domek')} ${i+1}`));
@@ -802,7 +799,7 @@ addEventListener('click', () => $('#langs').classList.remove('on'));
 addEventListener('lang', translate);
 
 function openTour(n){
-  endCoach(); closeInfo(); tap.remove(); $('#dock').classList.remove('folded'); foldText(); cab = n; room = 'salon'; shown = ''; home = false; $('#book').style.display = 'none'; $('#mini').classList.remove('big');
+  endCoach(); closeInfo(); tap.remove(); $('#dock').classList.remove('folded'); foldText(); cab = n; room = 'salon'; shown = ''; $('#book').style.display = 'none';
   start(); aim(FILE('salon', CAB[n].p)); show();
 }
 $('#toggleBook').onclick = () => { const b = $('#book'); b.style.display = b.style.display === 'none' ? '' : 'none'; };
