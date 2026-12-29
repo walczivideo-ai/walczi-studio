@@ -25,6 +25,7 @@ const D = {
 'Wypożyczalnia sprzętu':['Equipment rental','Skiverleih','Půjčovna','Požičovňa'],
 'Szkółka dla dzieci':["Kids' ski school",'Kinderskischule','Dětská škola','Detská škola'],
 'Lodowisko':['Ice rink','Eislaufbahn','Kluziště','Klzisko'],
+'Wyciąg i stok':['Ski lift and slope','Lift und Piste','Lanovka a sjezdovka','Lanovka a zjazdovka'],
 'Parking':['Parking','Parkplatz','Parkoviště','Parkovisko'],
 'Mapka resortu z odległościami':['Resort map with distances','Lageplan mit Entfernungen','Mapa areálu se vzdálenostmi','Mapa rezortu so vzdialenosťami'],
 'Zamknij ✕':['Close ✕','Schließen ✕','Zavřít ✕','Zavrieť ✕'],
