@@ -1,0 +1,1 @@
+window.ONLY_SCROLL=false;window.ONLY_WALK=true;
